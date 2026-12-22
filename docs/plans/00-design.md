@@ -82,6 +82,31 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 - **Image size known at build time** (decided): the image lives in `app/src/assets/` and is imported, so Next.js provides its width/height without downloading it. Layout (and later the pins) doesn't wait for the image; the `<img>` element itself reports loaded/error.
 - *Builder's call:* the image and canvas render **independently of Liveblocks** — outside the room's loading/error wrapper. Only the pins and threads wait for Liveblocks. A slow or failed connection must never hide the image, and the image's own error/Retry state must never be hidden behind a Liveblocks spinner.
 
+## Task 2 — Pan (agreed)
+
+**What the user sees**
+- Press and drag anywhere on the canvas (mouse, finger or pen) → the image follows 1:1. Release → it stops where it is (no momentum).
+- Cursor: `grab` over the canvas, `grabbing` while dragging.
+- **Limit:** at least **80px** of the image always stays on screen on each axis; dragging further stops movement in that direction. On window resize the limit is re-applied so the image can't end up out of reach.
+- A press-and-release without movement is not a pan (task 4 turns it into a comment).
+- On touch screens, the canvas has `touch-action: none` so a finger drag pans the image instead of scrolling/zooming the page.
+- Out of scope: zoom (task 3), keyboard panning, momentum. The starter's pins don't follow the pan until task 4 replaces them.
+
+**Approaches**
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| **A. Pointer events + every move updates React state** (`useViewport` with `useReducer`) | One source of truth for image (and later pins); reducer is a pure, testable function; re-render per move is cheap at this size | **Chosen** |
+| B. Pointer events, move the image's CSS directly during drag, save to state on release | Slightly smoother on huge scenes; but position lives in two places, pins would need the same trick, harder to explain/test | Rejected |
+| Reuse `@dnd-kit` | Built for dragging items onto targets, not moving a view; being removed in task 4 | Dropped |
+
+**How**
+- **Lift state up:** a new parent canvas component owns the container size (`useElementSize`), the view (`useViewport`) and the image rect (`getImageRect`). It renders the image layer (`ImageCanvas`, now given the rect) and the comments layer as children. The page renders this parent instead of `ImageCanvas` directly; the Liveblocks part stays inside it, still separate from the image.
+- **Drag handling** on that parent's root element, so drags over the comments layer are caught too: `pointerdown` (primary button / first finger only; others ignored) → `setPointerCapture` → `pointermove` dispatches a pan by the movement delta → `pointerup`/`pointercancel` ends the drag.
+- **`useViewport`**: `useReducer` over `View` (`{ zoom, panX, panY }`). Task 2 actions: pan by a delta, and re-clamp (on resize). Task 3 adds zoom actions.
+- **`clampPan`** (pure, in `lib/viewport.ts`): limits pan so ≥ 80px of the image stays visible on each axis, given container size and drawn image size. The stored pan is always clamped (so dragging back from the limit responds immediately).
+- **Tests:** `clampPan` and the reducer.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
