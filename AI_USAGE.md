@@ -26,6 +26,12 @@ The reviewer agent asked what should happen when the window is resized. I decide
 
 For zoom, the AI asked whether to support only the buttons or also the mouse wheel and trackpad pinch. Buttons alone meet the brief, but on a laptop people instinctively scroll or pinch to zoom, and with buttons only that would do nothing. I went with both. The wheel and pinch keep the point under the cursor still, like Figma and Google Maps, and that reuses the same zoom maths with the cursor instead of the screen centre as the fixed point. Pinch-to-zoom on phone touchscreens is still out; phones use the buttons.
 
+For click-to-comment, the AI suggested placing pins with our own conversion functions (image spot → screen pixels and back) rather than letting CSS percentages do it. I asked whether tests were the only reason. They weren't: the thread flip and the phone panel need the pin's pixel position anyway, and having the click and the drawing use the same formula means one round-trip test proves a pin lands exactly where you clicked.
+
+The AI found that Liveblocks' popups close on any press outside them, so starting a pan or clicking a zoom button would throw away a half-typed comment. I decided an open thread or comment box stays open while you pan and zoom (it moves with its pin, as in Figma); only a tap on the image or Esc closes it.
+
 ## Technical fixes
 
 Installing Vitest failed because it needs newer Node type definitions than the starter ships with. Rather than forcing the install, the AI upgraded `@types/node` to version 24, which matches the Node version I actually run.
+
+While checking task 4 in a browser, the AI found two bugs that the unit tests couldn't catch. The free-plan "Powered by Liveblocks" badge sat on top of the zoom buttons, so it was moved to the bottom-left corner. And a drag that started on a pin stopped after one step, because the browser began dragging the avatar image inside the pin; the canvas now blocks the browser's own image dragging.

@@ -62,7 +62,7 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 ## Decisions
 
 1. **Pan/zoom built in-house** (Approach A). View state is per user and never stored in Liveblocks; Liveblocks holds only shared data (threads).
-2. **Pin positions are stored relative to the image**, not the screen. Screen position is computed on every render from the stored image position plus the current pan and zoom. (Exact format — 0–1 fractions vs. image pixels — **Open, task 4**; fractions recommended.)
+2. **Pin positions are stored relative to the image**, not the screen. Screen position is computed on every render from the stored image position plus the current pan and zoom. Format: 0–1 fractions of the image (decided in task 4).
 3. **Clicking the image adds a comment.** No `+` button or comment mode. A drag pans; a click (pointer moved less than a few pixels) opens the comment box. If a thread or comment box is already open, a click only closes it. The starter's `+` button and placing mode are removed.
 4. **Pin dragging is removed** (not in the brief; conflicts with panning). `@dnd-kit` goes away.
 5. **Threads open inwards from any nearby edge**: near the right edge → open to the left; near the bottom → grow upwards; and so on. Implemented by our own pure function choosing `FloatingThread`'s `side` and `align`. (Exact rule and thresholds — **Open, task 5**.)
@@ -126,6 +126,48 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 - `ZoomControls` component; rendered by `CanvasViewport` on top of the comments layer.
 - **Tests:** the zoom actions and the wheel-factor helper.
 
+## Task 4 — Click-to-comment with image anchoring (agreed)
+
+**What the user sees**
+- Click on the image → the Liveblocks comment box (`FloatingComposer`, as in reference 1) opens at that spot, with an empty `CommentPin` marking it.
+- Click on the grey area outside the image → nothing happens.
+- If a thread or the comment box is open, a click anywhere only closes it. Unsent text is discarded.
+- Send → the comment is saved on that spot and appears live for everyone. The box closes and the new pin shows **closed** (reference 2); clicking it opens the thread (reference 3). *(Replaces the starter's unreliable "created in the last 100 ms → open" trick.)*
+- Click a pin → its thread opens. **One thing open at a time** (a thread or the comment box).
+- Pins (and an open box/thread, which follows its pin) stay on their exact spot through pan, zoom and window resize, on every screen size. Pins keep a constant on-screen size at every zoom (like Figma).
+- **Only a tap closes** an open thread or comment box. Panning, wheel/pinch zoom and the zoom buttons keep it open (it rides along with its pin, as in Figma). Esc still closes it.
+- Pins can't be dragged; a drag starting on a pin pans.
+- *Builder's call:* taps only add comments once the image has loaded; pins still show if it failed.
+- The starter's `+` button and placing mode are gone.
+
+**Approaches**
+
+| Choice | Option | Trade-off | Decision |
+|---|---|---|---|
+| Click vs drag | **A. `usePanDrag` reports taps**: < 5px total movement between press and release → `onTap(point)`; more → pan | One place, one rule; no "ignore the click after a drag" flag; changes tested code we own | **Chosen** |
+| | B. Browser `click` + a "just dragged" flag | Pan untouched, but two systems synced by a flag; fragile on touch | Rejected |
+| Pin placement | **A. Own pure functions** `imageToScreen` / `screenToImage`; pins placed with `transform: translate(x, y)` | Anchoring is our tested code; same formula both ways (round-trip test); task 5–6 need pin screen positions anyway | **Chosen** |
+| | B. CSS: a box over the image, pins at `left: 62%` | Slightly less code; but anchoring happens in the browser, no unit test; click direction still needs JS | Rejected |
+
+**How**
+- **Stored data:** thread metadata is `{ x, y }` as **fractions of the image (0–1)**, e.g. `{ x: 0.62, y: 0.3 }`. Independent of screen, zoom and pan. `zIndex` is dropped (it only served pin dragging). Update `ThreadMetadata` in `liveblocks.config.ts`.
+- **New room:** `liveblocks:examples:image-comments` (prefix kept so the auth route allows it).
+- **Pure functions** (`lib/anchor.ts`):
+  - `imageToScreen(spot, rect)` → `{ x: rect.x + spot.x × rect.width, y: rect.y + spot.y × rect.height }`.
+  - `screenToImage(point, rect)` → the fraction, or `null` if the point is outside the image (or the rect is empty).
+- **Open state:** one value, `Selection = null | { kind: "new"; spot } | { kind: "thread"; id }`, held in one place.
+- **Tap rule** (pure, `lib/selection.ts`): `nextSelection(wasOpen, point, rect)` → something was open at the press → `null` (close only); else on the image → `{ kind: "new", spot }`; else → `null`.
+- **Tap detection:** `usePanDrag` gets a 5px threshold (total distance from the press) and an `onTap(point)` callback for releases under it; pan only starts once the threshold is passed. The point is in canvas coordinates (relative to the canvas's top-left).
+- **Wiring:** `CanvasViewport` already owns the rect. It shares the rect, the selection and a setter with the comments layer (a small React context, or props — builder's call), and turns `onTap` into `nextSelection`. The selection state itself doesn't depend on Liveblocks, so it can live outside the room.
+- **Components:** `CommentsCanvas` renders a `Pin` per thread (`CommentPin` inside `FloatingThread`, `open`/`onOpenChange` controlled by the selection) and, when the selection is `new`, a `NewCommentPin` (`FloatingComposer` with `metadata: spot`; on submit → selection `null`).
+- **Click-through:** the comments layer is `pointer-events: none`; pins are `pointer-events: auto`. Then the `z-index: 1` workaround on `.image-canvas-message` is removed.
+- **Removed:** `PlaceThreadButton`, `DraggableThread`, `src/hooks.ts` (`useMaxZIndex`), `@dnd-kit/core` (uninstalled).
+- **Tests:** `imageToScreen`, `screenToImage` (inside/outside/edges, round trip, at different zooms and pans), `nextSelection`, and the tap threshold if it is extracted as a pure helper.
+
+**Keeping popups open (pitfall for the builder):** Radix (inside Liveblocks' popovers) closes an open popover on any `pointerdown` outside it and reports it through `onOpenChange(false)`. Because `open` is controlled by our selection, we **ignore `onOpenChange(false)` while a press on the canvas or zoom controls is in progress** (a ref set on press, cleared on release); our own tap rule does the closing instead. `onOpenChange(false)` from Esc is honoured. If this is ignored, the closing tap would also open a new comment box, and panning would discard unsent text.
+
+**Found while building (browser checks):** the Liveblocks free-plan badge covered the zoom buttons → moved to bottom-left (`badgeLocation`). A drag starting on a pin was cancelled by the browser's native image drag (the avatar `<img>`) → `usePanDrag` prevents `dragstart`. In a brand-new room the comment box is disabled for ~1s while Liveblocks checks permissions → task 7.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
@@ -143,7 +185,6 @@ Each task gets its own short plan (`docs/plans/NN-task-name.md`) right before it
 ## Open — decided in each task's brainstorm
 
 - **Task 2–3:** zoom limits and step size; which point stays fixed when zooming (view centre for buttons); whether to add mouse-wheel/trackpad zoom; where the controls sit and how they look.
-- **Task 4:** stored position format; click-vs-drag threshold.
 - **Task 5:** exact edge rule (image edge vs. visible area vs. both) and thresholds.
 - **Task 6:** breakpoint; panel height; how the pin stays visible above the panel.
 - **Task 7:** connection banner wording and states; how failed sends are shown; startup error page; whitespace-only comments.

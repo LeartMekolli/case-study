@@ -25,6 +25,9 @@ Decisions are recorded here as they are made, with a one-line reason.
 - **Phones (< ~640px): threads open in a bottom panel**; larger screens use a popup beside the pin (as Figma does).
 - **Window resize keeps the user's zoom and pan**; 100% zoom = image fitted to the screen (fit is a base scale, user zoom multiplies it).
 - **Image renders independently of Liveblocks**; only pins/threads wait for the connection.
+- **Pins stored as 0–1 fractions of the image** (`{ x, y }` thread metadata); screen position computed on every render by `imageToScreen` — independent of screen size, zoom and pan.
+- **Taps vs drags decided in `usePanDrag`** (≤ 5px = tap); what is open (one thread or the comment box) is a single `Selection` owned by `CanvasViewport` and shared via context.
+- **Open threads/boxes stay open while panning and zooming**; only a tap or Esc closes them (Liveblocks' close-on-outside-press is ignored during a press).
 - **New Liveblocks room name** (keeping the `liveblocks:examples:` prefix) so old screen-pixel comments don't load.
 
 ## Code standards
