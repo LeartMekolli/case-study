@@ -37,12 +37,20 @@ main {
   max-width: 680px;
 }
 
-/* Full-screen page; dvh so phone browser bars don't cut it off. */
-.app {
+/* Full-screen canvas; dvh so phone browser bars don't cut it off.
+   touch-action: none → finger drags pan the image instead of scrolling
+   or zooming the page. */
+.canvas-viewport {
   position: relative;
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.canvas-viewport[data-dragging] {
+  cursor: grabbing;
 }
 
 .image-canvas {

@@ -1,23 +1,22 @@
-import { useElementSize } from "../hooks/useElementSize";
 import { useImage } from "../hooks/useImage";
-import { getImageRect, Rect, Size } from "../lib/viewport";
+import { Rect } from "../lib/viewport";
 
 /**
- * Shows the image fitted and centred in the available space.
- * Rendered outside Liveblocks, so it appears even if the connection fails.
+ * Draws the image at `rect` (worked out by CanvasViewport) and shows the
+ * loading / error states. Rendered outside Liveblocks, so it appears even
+ * if the connection fails.
  */
-export function ImageCanvas({ src, size }: { src: string; size: Size }) {
-  const [containerRef, containerSize] = useElementSize<HTMLDivElement>();
+export function ImageCanvas({ src, rect }: { src: string; rect: Rect | null }) {
   const { status, url, onLoad, onError, retry } = useImage(src);
 
   return (
-    <div ref={containerRef} className="image-canvas">
+    <div className="image-canvas">
       {/* Drawn while loading too (hidden), so the browser fetches it. On
           error it's removed; Retry renders it again with a new URL. */}
-      {containerSize && status !== "error" && (
+      {rect && status !== "error" && (
         <PlacedImage
           src={url}
-          rect={getImageRect(containerSize, size)}
+          rect={rect}
           visible={status === "loaded"}
           onLoad={onLoad}
           onError={onError}

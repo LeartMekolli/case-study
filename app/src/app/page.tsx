@@ -7,17 +7,16 @@ import { Loading } from "../components/Loading";
 import { ClientSideSuspense } from "@liveblocks/react";
 import { ErrorBoundary } from "react-error-boundary";
 import { CommentsCanvas } from "../components/CommentsCanvas";
-import { ImageCanvas } from "../components/ImageCanvas";
+import { CanvasViewport } from "../components/CanvasViewport";
 import { CANVAS_IMAGE } from "../config";
 
 export default function Page() {
   const roomId = useExampleRoomId("liveblocks:examples:nextjs-comments-canvas");
 
   return (
-    <div className="app">
-      {/* Outside the room: the image never waits for, or breaks with, Liveblocks. */}
-      <ImageCanvas src={CANVAS_IMAGE.src} size={CANVAS_IMAGE.size} />
-
+    // The image is drawn by CanvasViewport, outside the room: it never waits
+    // for, or breaks with, Liveblocks.
+    <CanvasViewport image={CANVAS_IMAGE}>
       {/* Comments layer on top; only this part waits for Liveblocks. */}
       <RoomProvider id={roomId}>
         <ErrorBoundary
@@ -30,7 +29,7 @@ export default function Page() {
           </ClientSideSuspense>
         </ErrorBoundary>
       </RoomProvider>
-    </div>
+    </CanvasViewport>
   );
 }
 
