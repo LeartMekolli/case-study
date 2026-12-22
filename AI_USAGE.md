@@ -1,0 +1,29 @@
+# AI usage
+
+## Tools
+
+So far I've only used Claude Code, running inside Conductor.
+
+## What I used it for
+
+I used it to get up to speed on the brief and the Liveblocks starter: what Liveblocks does and how the starter stores and renders comments. Before writing any code I used it to talk through the design and its trade-offs, which ended up in `docs/plans/00-design.md`. From there I wrote a plan for each task in `docs/plans/` and built them one at a time. I also had a second agent read the design doc as if it had to build from it, to find the gaps.
+
+## What the AI got wrong, or what I changed
+
+When the AI summarised the requirements, it described the flip as "threads open inwards near the right edge", which is how the brief words it. I wanted threads to open inwards from whichever edge they're close to: near the right they open to the left, near the bottom they grow upwards. A thread near the left, top or bottom edge would otherwise get clipped the same way.
+
+It also flagged a conflict between dragging pins and dragging to pan. I pushed back because the brief never asks for movable pins. That turned out to be a leftover feature of the Liveblocks starter, so I removed pin dragging. Now a drag always pans and comments stay where they were placed.
+
+For threads on phones, the AI suggested keeping the same popup on every screen size. I went with a bottom panel on small screens instead, because that's how Figma shows comments on mobile.
+
+## Decisions the AI raised that I made
+
+The AI recommended building pan and zoom myself instead of using a library, and I asked why. Its answer convinced me: the brief grades the hard parts (keeping comments anchored through zoom and pan, and the flip), and I'll have to explain them live, so they should be small functions I wrote and tested, not library internals. The cost is that I don't get pinch-to-zoom for free.
+
+While looking at the design reference images, the AI noticed they still show the starter's "+" button, even though the brief says to click anywhere on the image. I went with click-to-comment. If a thread or comment box is already open, a click just closes it, so you don't create comments by accident.
+
+The reviewer agent asked what should happen when the window is resized. I decided that a resize keeps your zoom and pan instead of resetting the view, and that 100% zoom means the image fitted to the screen.
+
+## Technical fixes
+
+Installing Vitest failed because it needs newer Node type definitions than the starter ships with. Rather than forcing the install, the AI upgraded `@types/node` to version 24, which matches the Node version I actually run.
