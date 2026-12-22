@@ -53,6 +53,59 @@ main {
   cursor: grabbing;
 }
 
+/* Zoom bar, bottom-right. cursor: default so the grab hand doesn't show. */
+.zoom-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: #fff;
+  color: #333;
+  border-radius: 0.75rem;
+  cursor: default;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 4%),
+    0 2px 6px rgb(0 0 0 / 4%),
+    0 8px 26px rgb(0 0 0 / 6%);
+}
+
+.zoom-controls button {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.zoom-controls button:hover:not(:disabled) {
+  background: #f3f3f3;
+}
+
+.zoom-controls button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.zoom-controls .zoom-controls-fit {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.zoom-controls-level {
+  min-width: 3.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .image-canvas {
   position: absolute;
   inset: 0;
