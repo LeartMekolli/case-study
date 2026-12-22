@@ -2,6 +2,9 @@ import { useCallback, useState } from "react";
 
 export type ImageStatus = "loading" | "loaded" | "error";
 
+/** Everything useImage returns (passed from CanvasViewport to ImageCanvas). */
+export type ImageState = ReturnType<typeof useImage>;
+
 /**
  * Tracks whether the <img> has loaded, failed, or is still loading,
  * and lets the user retry after a failure.

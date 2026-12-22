@@ -1,13 +1,20 @@
-import { useImage } from "../hooks/useImage";
+import { ImageState } from "../hooks/useImage";
 import { Rect } from "../lib/viewport";
 
 /**
- * Draws the image at `rect` (worked out by CanvasViewport) and shows the
- * loading / error states. Rendered outside Liveblocks, so it appears even
- * if the connection fails.
+ * Draws the image at `rect` and shows the loading / error states. Both
+ * come from CanvasViewport, which also needs the load status (taps only
+ * add comments once the image has loaded). Rendered outside Liveblocks,
+ * so it appears even if the connection fails.
  */
-export function ImageCanvas({ src, rect }: { src: string; rect: Rect | null }) {
-  const { status, url, onLoad, onError, retry } = useImage(src);
+export function ImageCanvas({
+  image,
+  rect,
+}: {
+  image: ImageState;
+  rect: Rect | null;
+}) {
+  const { status, url, onLoad, onError, retry } = image;
 
   return (
     <div className="image-canvas">
