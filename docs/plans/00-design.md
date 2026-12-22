@@ -78,7 +78,8 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 - If it fails to load: a clear message ("Couldn't load the image") with a **Retry** button.
 - Built as the container that pan/zoom (tasks 2–3) will move and that pins (task 4) will sit on top of.
 - No pan, zoom, or comment changes yet.
-- *Builder's call:* a plain `<img>` (not Next's `<Image>`), with its real width/height read once it loads. Pins (task 4) render only after the image has loaded, since their screen position depends on its size.
+- *Builder's call:* a plain `<img>` (not Next's `<Image>`).
+- **Image size known at build time** (decided): the image lives in `app/src/assets/` and is imported, so Next.js provides its width/height without downloading it. Layout (and later the pins) doesn't wait for the image; the `<img>` element itself reports loaded/error.
 - *Builder's call:* the image and canvas render **independently of Liveblocks** — outside the room's loading/error wrapper. Only the pins and threads wait for Liveblocks. A slow or failed connection must never hide the image, and the image's own error/Retry state must never be hidden behind a Liveblocks spinner.
 
 ## Task order
