@@ -24,6 +24,8 @@ While looking at the design reference images, the AI noticed they still show the
 
 The reviewer agent asked what should happen when the window is resized. I decided that a resize keeps your zoom and pan instead of resetting the view, and that 100% zoom means the image fitted to the screen.
 
+For zoom, the AI asked whether to support only the buttons or also the mouse wheel and trackpad pinch. Buttons alone meet the brief, but on a laptop people instinctively scroll or pinch to zoom, and with buttons only that would do nothing. I went with both. The wheel and pinch keep the point under the cursor still, like Figma and Google Maps, and that reuses the same zoom maths with the cursor instead of the screen centre as the fixed point. Pinch-to-zoom on phone touchscreens is still out; phones use the buttons.
+
 ## Technical fixes
 
 Installing Vitest failed because it needs newer Node type definitions than the starter ships with. Rather than forcing the install, the AI upgraded `@types/node` to version 24, which matches the Node version I actually run.

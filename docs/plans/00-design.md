@@ -107,6 +107,25 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 - **`clampPan`** (pure, in `lib/viewport.ts`): limits pan so ≥ 80px of the image stays visible on each axis, given container size and drawn image size. The stored pan is always clamped (so dragging back from the limit responds immediately).
 - **Tests:** `clampPan` and the reducer.
 
+## Task 3 — Zoom (agreed)
+
+**What the user sees**
+- Controls bottom-right: `−` · current % · `+` · `Fit`. 100% = image fitted to the screen. Buttons ≥ 40px (tappable).
+- `−`/`+` zoom by **×1.25**, keeping the **screen centre** still. Limits **25%–400%**; the button at a limit is disabled.
+- `Fit` → 100%, pan reset (image re-centred).
+- **Mouse wheel / trackpad pinch** zoom smoothly (proportional to the scroll), keeping the **point under the cursor** still. Pinching on the canvas never zooms the browser page.
+- After every zoom the 80px pan limit is re-applied.
+- Out of scope: keyboard shortcuts, pinch on phone touchscreens (phones use the buttons).
+
+**Approach** — one sensible way, building on task 2: new actions on the existing `viewReducer`, so zoom is pure and testable like pan. A library or CSS `zoom` would bypass the view state that pins (task 4) read from.
+
+**How**
+- `zoomAt(factor, point)` reducer action: new zoom = old × factor, clamped to 25%–400%; with `k = newZoom / oldZoom`, the pan becomes `pan × k + (point − centre) × (1 − k)` per axis — this keeps the image point under `point` still. Buttons pass the container centre (so pan just scales by `k`). Then `clampPan`.
+- `fit` action → the default view.
+- Wheel: a native `wheel` listener with `passive: false` (React's `onWheel` can't prevent the page zoom), `preventDefault()`, factor from a pure helper based on `deltaY` (trackpad pinch arrives as `ctrlKey` + wheel and gets a higher sensitivity).
+- `ZoomControls` component; rendered by `CanvasViewport` on top of the comments layer.
+- **Tests:** the zoom actions and the wheel-factor helper.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
