@@ -1,75 +1,72 @@
-import { ThreadData } from "@liveblocks/client";
-import { useThreads, useEditThreadMetadata } from "@liveblocks/react/suspense";
-import {
-  DataRef,
-  DndContext,
-  DragEndEvent,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import { useCallback } from "react";
-import { PlaceThreadButton } from "./PlaceThreadButton";
-import { DraggableThread } from "./DraggableThread";
-import { useMaxZIndex } from "../hooks";
+import { useThreads } from "@liveblocks/react/suspense";
+import { useEffect } from "react";
+import { usePressGuard } from "../hooks/usePressGuard";
+import { imageToScreen } from "../lib/anchor";
+import { dropDeletedThread, Selection } from "../lib/selection";
+import { useCanvas } from "./CanvasContext";
+import { NewCommentPin } from "./NewCommentPin";
+import { Pin } from "./Pin";
 
+/**
+ * The comments layer, on top of the image. Each thread's pin is drawn at
+ * its spot on the image, converted to screen pixels with the current
+ * rect, so pins follow every pan and zoom.
+ *
+ * The layer itself lets clicks through to the image (pointer-events: none
+ * in CSS); only the pins catch them.
+ */
 export function CommentsCanvas() {
   const { threads } = useThreads();
-  const editThreadMetadata = useEditThreadMetadata();
-  const maxZIndex = useMaxZIndex();
+  const { rect, selection, select, setCommentsReady } = useCanvas();
+  const isPressing = usePressGuard();
 
-  // Allow click event on avatar if thread moved less than 3px
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 3,
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        distance: 3,
-      },
-    })
-  );
+  // Tell the canvas taps can open comments now (and not after unmount,
+  // e.g. when the connection fails and the error message replaces us).
+  useEffect(() => {
+    setCommentsReady(true);
+    return () => setCommentsReady(false);
+  }, [setCommentsReady]);
 
-  // On drag end, update thread metadata with new coords and highest z-index
-  const handleDragEnd = useCallback(
-    ({ active, delta }: DragEndEvent) => {
-      const thread = (active.data as DataRef<{ thread: ThreadData }>).current
-        ?.thread;
-      if (!thread) {
-        return;
-      }
-      editThreadMetadata({
-        threadId: thread.id,
-        metadata: {
-          x: thread.metadata.x + delta.x,
-          y: thread.metadata.y + delta.y,
-          zIndex: maxZIndex + 1,
-        },
-      });
-    },
-    [editThreadMetadata, maxZIndex]
-  );
+  // If the open thread was deleted (by anyone), close it.
+  const threadIds = threads.map((thread) => thread.id);
+  const current = dropDeletedThread(selection, threadIds);
+  useEffect(() => {
+    if (current !== selection) select(null);
+  }, [current, selection, select]);
+
+  if (!rect) return null; // canvas not measured yet
+
+  // Liveblocks' popups report open/close requests here.
+  // - open: a pin was clicked → open its thread (closing anything else).
+  // - close during a press: the popup reacting to a pan, zoom or tap
+  //   outside it → ignored; our tap rule decides what a tap closes.
+  // - close otherwise (Esc) → close.
+  const handleOpenChange = (target: Selection) => (open: boolean) => {
+    if (open) select(target);
+    else if (!isPressing()) select(null);
+  };
 
   return (
-    <div
-      style={{
-        position: "relative",
-        width: "100vw",
-        height: "100vh",
-        overflow: "hidden",
-      }}
-    >
-      <div style={{ isolation: "isolate" }}>
-        <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
-          {threads.map((thread) => (
-            <DraggableThread key={thread.id} thread={thread} />
-          ))}
-        </DndContext>
-      </div>
-      <PlaceThreadButton />
+    <div className="comments-layer">
+      {threads.map((thread) => (
+        <Pin
+          key={thread.id}
+          thread={thread}
+          position={imageToScreen(thread.metadata, rect)}
+          open={selection?.kind === "thread" && selection.id === thread.id}
+          onOpenChange={handleOpenChange({ kind: "thread", id: thread.id })}
+        />
+      ))}
+
+      {selection?.kind === "new" && (
+        <NewCommentPin
+          spot={selection.spot}
+          position={imageToScreen(selection.spot, rect)}
+          onOpenChange={handleOpenChange(selection)}
+          // Sent: close the box; the new pin shows closed.
+          onSubmit={() => select(null)}
+        />
+      )}
     </div>
   );
 }

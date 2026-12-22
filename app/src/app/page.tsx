@@ -11,7 +11,7 @@ import { CanvasViewport } from "../components/CanvasViewport";
 import { CANVAS_IMAGE } from "../config";
 
 export default function Page() {
-  const roomId = useExampleRoomId("liveblocks:examples:nextjs-comments-canvas");
+  const roomId = useExampleRoomId("liveblocks:examples:image-comments");
 
   return (
     // The image is drawn by CanvasViewport, outside the room: it never waits

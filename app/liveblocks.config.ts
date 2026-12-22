@@ -9,10 +9,11 @@ declare global {
       }; // Accessible through `user.info`
     };
     // Custom metadata set on threads, for useThreads, useCreateThread, etc.
+    // Where the comment is pinned, as fractions of the image (0–1):
+    // { x: 0.62, y: 0.3 } = 62% across, 30% down. Same on every screen.
     ThreadMetadata: {
       x: number;
       y: number;
-      zIndex: number;
     };
   }
 }

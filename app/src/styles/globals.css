@@ -121,13 +121,12 @@ main {
   -webkit-user-select: none;
 }
 
-/* Centred box; z-index keeps Retry clickable above the comments layer. */
+/* Centred box over the canvas. */
 .image-canvas-message {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,6 +141,22 @@ main {
     0 2px 6px rgb(0 0 0 / 4%),
     0 8px 26px rgb(0 0 0 / 6%);
   text-align: center;
+}
+
+/* Covers the canvas but lets clicks through to the image; only the
+   pins catch them. */
+.comments-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Placed with transform: translate(x, y) from imageToScreen. */
+.comment-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
 }
 
 .image-canvas-message p {
