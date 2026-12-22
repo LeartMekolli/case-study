@@ -7,6 +7,9 @@ export function Providers({ children }: PropsWithChildren) {
   return (
     <LiveblocksProvider
       authEndpoint="/api/liveblocks-auth"
+      // The free-plan badge defaults to bottom-right, on top of our zoom
+      // controls; move it to the free corner.
+      badgeLocation="bottom-left"
       // Get users' info from their ID
       resolveUsers={async ({ userIds }) => {
         const searchParams = new URLSearchParams(
