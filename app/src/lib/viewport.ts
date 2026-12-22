@@ -62,3 +62,45 @@ export function getImageRect(
     height,
   };
 }
+
+/** Minimum part of the image (px) that must stay on screen while panning. */
+export const MIN_VISIBLE = 80;
+
+/**
+ * Limits the pan so the image can't be dragged out of reach: at least
+ * `minVisible` px of it stays on screen on each axis. If the drawn image is
+ * smaller than that, the whole image stays visible instead.
+ */
+export function clampPan(
+  view: View,
+  container: Size,
+  image: Size,
+  minVisible: number = MIN_VISIBLE
+): View {
+  // Where the image would be with no pan (fitted, zoomed, centred).
+  const base = getImageRect(container, image, { ...view, panX: 0, panY: 0 });
+
+  return {
+    ...view,
+    panX: clampAxis(view.panX, base.x, base.width, container.width, minVisible),
+    panY: clampAxis(view.panY, base.y, base.height, container.height, minVisible),
+  };
+}
+
+/**
+ * One axis of clampPan. The image's edge (base + pan) may go from
+ * `visible − size` (only `visible` px left showing at the start) to
+ * `containerSize − visible` (only `visible` px left showing at the end).
+ */
+function clampAxis(
+  pan: number,
+  base: number,
+  size: number,
+  containerSize: number,
+  minVisible: number
+): number {
+  const visible = Math.min(minVisible, size);
+  const minPan = visible - size - base;
+  const maxPan = containerSize - visible - base;
+  return Math.min(Math.max(pan, minPan), maxPan);
+}

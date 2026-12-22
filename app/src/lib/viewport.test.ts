@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_VIEW, getFitScale, getImageRect } from "./viewport";
+import { clampPan, DEFAULT_VIEW, getFitScale, getImageRect } from "./viewport";
 
 describe("getFitScale", () => {
   it("fits a wide image by width", () => {
@@ -77,5 +77,44 @@ describe("getImageRect", () => {
         0
       )
     ).toEqual({ x: -250, y: -50, width: 1000, height: 500 });
+  });
+});
+
+describe("clampPan", () => {
+  // Fitted (padding 32): drawn 1000×800 at x=32, y=32.
+  // So with zoom 1: panX must stay within ±952, panY within ±752.
+  const container = { width: 1064, height: 864 };
+  const image = { width: 2000, height: 1600 };
+
+  it("leaves a pan inside the limits unchanged", () => {
+    expect(
+      clampPan({ zoom: 1, panX: 100, panY: -50 }, container, image)
+    ).toEqual({ zoom: 1, panX: 100, panY: -50 });
+  });
+
+  it("stops the image 80px before leaving on the right/bottom", () => {
+    expect(
+      clampPan({ zoom: 1, panX: 5000, panY: 5000 }, container, image)
+    ).toEqual({ zoom: 1, panX: 952, panY: 752 });
+  });
+
+  it("stops the image 80px before leaving on the left/top", () => {
+    expect(
+      clampPan({ zoom: 1, panX: -5000, panY: -5000 }, container, image)
+    ).toEqual({ zoom: 1, panX: -952, panY: -752 });
+  });
+
+  it("accounts for zoom (bigger image, wider limits)", () => {
+    // zoom 2 → drawn 2000×1600
+    expect(
+      clampPan({ zoom: 2, panX: 5000, panY: 0 }, container, image).panX
+    ).toBe(1452);
+  });
+
+  it("keeps a tiny image fully visible instead of 80px", () => {
+    // zoom 0.05 → drawn 50×40, smaller than 80px
+    expect(
+      clampPan({ zoom: 0.05, panX: 5000, panY: 5000 }, container, image)
+    ).toEqual({ zoom: 0.05, panX: 507, panY: 412 });
   });
 });
