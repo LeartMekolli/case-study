@@ -11,6 +11,14 @@ export const FIT_PADDING = 32;
 
 export const DEFAULT_VIEW: View = { zoom: 1, panX: 0, panY: 0 };
 
+/** A position on screen, relative to the canvas's top-left corner. */
+export type Point = { x: number; y: number };
+
+/** Zoom limits (1 = fitted) and how much one button click zooms. */
+export const MIN_ZOOM = 0.25;
+export const MAX_ZOOM = 4;
+export const ZOOM_STEP = 1.25;
+
 /**
  * How much to scale the image so it fits inside the container, leaving
  * `padding` on every side. This "fit" is what 100% zoom means: the user's
