@@ -7,22 +7,30 @@ import { Loading } from "../components/Loading";
 import { ClientSideSuspense } from "@liveblocks/react";
 import { ErrorBoundary } from "react-error-boundary";
 import { CommentsCanvas } from "../components/CommentsCanvas";
+import { ImageCanvas } from "../components/ImageCanvas";
+import { CANVAS_IMAGE } from "../config";
 
 export default function Page() {
   const roomId = useExampleRoomId("liveblocks:examples:nextjs-comments-canvas");
 
   return (
-    <RoomProvider id={roomId}>
-      <ErrorBoundary
-        fallback={
-          <div className="error">There was an error while getting threads.</div>
-        }
-      >
-        <ClientSideSuspense fallback={<Loading />}>
-          <CommentsCanvas />
-        </ClientSideSuspense>
-      </ErrorBoundary>
-    </RoomProvider>
+    <div className="app">
+      {/* Outside the room: the image never waits for, or breaks with, Liveblocks. */}
+      <ImageCanvas src={CANVAS_IMAGE.src} size={CANVAS_IMAGE.size} />
+
+      {/* Comments layer on top; only this part waits for Liveblocks. */}
+      <RoomProvider id={roomId}>
+        <ErrorBoundary
+          fallback={
+            <div className="error">There was an error while getting threads.</div>
+          }
+        >
+          <ClientSideSuspense fallback={<Loading />}>
+            <CommentsCanvas />
+          </ClientSideSuspense>
+        </ErrorBoundary>
+      </RoomProvider>
+    </div>
   );
 }
 
