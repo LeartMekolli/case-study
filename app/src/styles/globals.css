@@ -214,6 +214,54 @@ main {
   animation: comment-panel-in 200ms ease-out;
 }
 
+/* Connection problems: a pill at the top, above the canvas (the image
+   keeps panning and zooming underneath). Liveblocks' theme colours, so it
+   works in light and dark mode. */
+.connection-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: var(--lb-background);
+  color: var(--lb-foreground);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 6%),
+    0 2px 6px rgb(0 0 0 / 8%),
+    0 8px 26px rgb(0 0 0 / 10%);
+  font-size: 0.9rem;
+}
+
+.connection-banner button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--lb-accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Why a new comment wasn't sent, under the comment box (the text is kept
+   in the box). Liveblocks has no slot there, so the message comes in a
+   data-error attribute on the box's <form>. */
+.lb-composer[data-error]::after {
+  content: attr(data-error);
+  /* Liveblocks' popup styles make ::after absolute (pinned to the top);
+     put it back in the normal flow, under the box. */
+  position: static;
+  display: block;
+  padding: 0 12px 10px;
+  color: var(--lb-destructive);
+  font-size: 0.85rem;
+}
+
 /* Liveblocks' own menus (⋯, emoji picker, @mentions) are added to <body>
    with no z-index, so they'd open behind the panel. Keep them on top. */
 .lb-portal {

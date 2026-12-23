@@ -19,6 +19,9 @@ export type CanvasState = {
   // Liveblocks). Until then taps are ignored, so they can't open a comment
   // box nobody can see.
   setCommentsReady: (ready: boolean) => void;
+  // Whether comments are ready. The connection banner says "Connecting…"
+  // (and later offers Retry) while they aren't.
+  commentsReady: boolean;
   // Move the image (same as dragging). Phones use it to slide a pin
   // above the comment panel.
   panBy: (dx: number, dy: number) => void;

@@ -7,6 +7,7 @@ import { Loading } from "../components/Loading";
 import { ClientSideSuspense } from "@liveblocks/react";
 import { ErrorBoundary } from "react-error-boundary";
 import { CommentsCanvas } from "../components/CommentsCanvas";
+import { ConnectionBanner } from "../components/ConnectionBanner";
 import { CanvasViewport } from "../components/CanvasViewport";
 import { CANVAS_IMAGE } from "../config";
 
@@ -19,6 +20,9 @@ export default function Page() {
     <CanvasViewport image={CANVAS_IMAGE}>
       {/* Comments layer on top; only this part waits for Liveblocks. */}
       <RoomProvider id={roomId}>
+        {/* Outside the loading boundary, so it shows while comments are
+            stuck loading or the connection is down. */}
+        <ConnectionBanner />
         <ErrorBoundary
           fallback={
             <div className="error">There was an error while getting threads.</div>

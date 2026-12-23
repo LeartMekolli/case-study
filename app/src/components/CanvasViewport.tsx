@@ -63,9 +63,10 @@ export function CanvasViewport({
       selection,
       select,
       setCommentsReady,
+      commentsReady,
       panBy,
     }),
-    [rect, containerSize, selection, panBy]
+    [rect, containerSize, selection, commentsReady, panBy]
   );
 
   return (
