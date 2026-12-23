@@ -1,3 +1,44 @@
+## Setup
+
+The app lives in `app/`. It is built on the [Liveblocks canvas comments example](https://github.com/liveblocks/liveblocks/tree/main/examples/nextjs-comments-canvas) (Next.js).
+
+### You need
+
+- Node.js 20.9 or newer
+- A free [Liveblocks](https://liveblocks.io) account
+
+### Run it
+
+1. Install the dependencies:
+   ```bash
+   cd app
+   npm install
+   ```
+2. Create `app/.env.local` and add your **secret** key (`sk_...`) from the [Liveblocks dashboard](https://liveblocks.io/dashboard/apikeys):
+   ```bash
+   cp .env.example .env.local
+   ```
+   ```
+   LIVEBLOCKS_SECRET_KEY=sk_...
+   ```
+   `.env.local` is git-ignored, so the key is never committed.
+3. Run `npm run dev` and open [http://localhost:3000](http://localhost:3000).
+
+The app creates its Liveblocks room on the first sign-in, so there's nothing to set up in the dashboard.
+
+### Try it with someone else
+
+Open a second browser window. Each window signs in as a random demo user, and comments sync live. Add `?exampleId=<any-name>` to the URL to start in a new, empty room.
+
+### Tests
+
+```bash
+cd app
+npm test
+```
+
+These are unit tests (Vitest) for the logic in `app/src/lib/`: coordinates, zoom and pan, thread placement, selection, connection and room rules.
+
 # Full Stack Developer Case Study
 
 Thank you for taking part in our hiring process. This case study is the second stage. It has one required coding task (Part B) and one optional written task (Part A).
