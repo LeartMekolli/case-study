@@ -1,3 +1,5 @@
+import { isPhone } from "./breakpoint";
+
 export type Size = { width: number; height: number };
 
 /** The user's view of the image. zoom 1 = image fitted to the screen. */
@@ -8,6 +10,13 @@ export type Rect = { x: number; y: number; width: number; height: number };
 
 /** Empty space (px) kept around the image when it is fitted to the screen. */
 export const FIT_PADDING = 32;
+/** The same on phones, where every pixel of width counts. */
+export const PHONE_FIT_PADDING = 12;
+
+/** The fit padding for this canvas: smaller on phones. */
+export function getFitPadding(container: Size): number {
+  return isPhone(container.width) ? PHONE_FIT_PADDING : FIT_PADDING;
+}
 
 export const DEFAULT_VIEW: View = { zoom: 1, panX: 0, panY: 0 };
 
@@ -21,7 +30,8 @@ export const ZOOM_STEP = 1.25;
 
 /**
  * How much to scale the image so it fits inside the container, leaving
- * `padding` on every side. This "fit" is what 100% zoom means: the user's
+ * `padding` on every side (by default 32px, or 12px on phones: see
+ * getFitPadding). This "fit" is what 100% zoom means: the user's
  * zoom multiplies it, so resizing the window changes the fit but keeps
  * the user's zoom.
  *
@@ -31,7 +41,7 @@ export const ZOOM_STEP = 1.25;
 export function getFitScale(
   container: Size,
   image: Size,
-  padding: number = FIT_PADDING
+  padding: number = getFitPadding(container)
 ): number {
   const availableWidth = container.width - 2 * padding;
   const availableHeight = container.height - 2 * padding;
@@ -57,7 +67,7 @@ export function getImageRect(
   container: Size,
   image: Size,
   view: View = DEFAULT_VIEW,
-  padding: number = FIT_PADDING
+  padding: number = getFitPadding(container)
 ): Rect {
   const scale = getFitScale(container, image, padding) * view.zoom;
   const width = image.width * scale;

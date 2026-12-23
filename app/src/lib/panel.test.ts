@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revealOffset, usesPanel } from "./panel";
-
-describe("usesPanel", () => {
-  it("uses the panel below 640px", () => {
-    expect(usesPanel(639)).toBe(true);
-    expect(usesPanel(390)).toBe(true);
-    expect(usesPanel(640)).toBe(false);
-  });
-});
+import { revealOffset } from "./panel";
 
 // An 800px-tall screen: the panel's top edge is at most halfway, at 400.
 describe("revealOffset", () => {

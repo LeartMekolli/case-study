@@ -4,7 +4,7 @@ import { usePressGuard } from "../hooks/usePressGuard";
 import { useRevealPin } from "../hooks/useRevealPin";
 import { useSendGuards } from "../hooks/useSendGuards";
 import { imageToScreen, isValidSpot, Spot } from "../lib/anchor";
-import { usesPanel } from "../lib/panel";
+import { isPhone } from "../lib/breakpoint";
 import { choosePlacement } from "../lib/placement";
 import { dropDeletedThread, Selection } from "../lib/selection";
 import { useCanvas } from "./CanvasContext";
@@ -35,7 +35,7 @@ export function CommentsCanvas() {
   const { onNewSubmit, onReplySubmit } = useSendGuards(select);
 
   // Phones: slide the selected pin above the panel when it opens.
-  const phone = area !== null && usesPanel(area.width);
+  const phone = area !== null && isPhone(area.width);
   const spot = selectedSpot(selection, threads);
   const pinY = spot && rect ? imageToScreen(spot, rect).y : null;
   useRevealPin(selection, pinY, area?.height ?? null, phone, panBy);
@@ -64,6 +64,8 @@ export function CommentsCanvas() {
             key={thread.id}
             userId={thread.comments[0]?.userId}
             position={imageToScreen(thread.metadata, rect)}
+            resolved={thread.resolved}
+            open={selection?.kind === "thread" && selection.id === thread.id}
             onSelect={() => select({ kind: "thread", id: thread.id })}
           />
         ))}

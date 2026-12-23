@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clampPan, DEFAULT_VIEW, getFitScale, getImageRect } from "./viewport";
+import {
+  clampPan,
+  DEFAULT_VIEW,
+  getFitPadding,
+  getFitScale,
+  getImageRect,
+} from "./viewport";
 
 describe("getFitScale", () => {
   it("fits a wide image by width", () => {
@@ -42,9 +48,31 @@ describe("getFitScale", () => {
   });
 });
 
+describe("getFitPadding", () => {
+  it("uses 12px on phones (narrower than 640px)", () => {
+    expect(getFitPadding({ width: 390, height: 844 })).toBe(12);
+    expect(getFitPadding({ width: 639, height: 800 })).toBe(12);
+  });
+
+  it("uses 32px from 640px up", () => {
+    expect(getFitPadding({ width: 640, height: 800 })).toBe(32);
+    expect(getFitPadding({ width: 1440, height: 900 })).toBe(32);
+  });
+});
+
 describe("getImageRect", () => {
   const container = { width: 1000, height: 800 };
   const image = { width: 2000, height: 1000 };
+
+  it("uses the phone padding by default on a phone", () => {
+    // 390×844 phone, 3200×2400 image: 366px wide (390 − 2 × 12), at x = 12.
+    const rect = getImageRect(
+      { width: 390, height: 844 },
+      { width: 3200, height: 2400 }
+    );
+    expect(rect.x).toBeCloseTo(12);
+    expect(rect.width).toBeCloseTo(366);
+  });
 
   it("centres the fitted image with the default view", () => {
     expect(getImageRect(container, image, DEFAULT_VIEW, 0)).toEqual({

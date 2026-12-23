@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageToScreen, isValidSpot, screenToImage } from "./anchor";
+import { imageToScreen, isOnImage, isValidSpot, screenToImage } from "./anchor";
 import { getImageRect } from "./viewport";
 
 // The image as it's drawn on screen: 100px from the left, 50px from the top.
@@ -40,6 +40,23 @@ describe("screenToImage", () => {
     expect(
       screenToImage({ x: 100, y: 50 }, { x: 100, y: 50, width: 0, height: 0 })
     ).toBeNull();
+  });
+});
+
+describe("isOnImage", () => {
+  it("is true for a point on the image, including its edges", () => {
+    expect(isOnImage({ x: 600, y: 250 }, rect)).toBe(true);
+    expect(isOnImage({ x: 100, y: 50 }, rect)).toBe(true);
+    expect(isOnImage({ x: 1100, y: 850 }, rect)).toBe(true);
+  });
+
+  it("is false for a point on the background around the image", () => {
+    expect(isOnImage({ x: 99, y: 250 }, rect)).toBe(false); // just left of it
+    expect(isOnImage({ x: 600, y: 851 }, rect)).toBe(false); // just below it
+  });
+
+  it("is false when the image isn't drawn yet", () => {
+    expect(isOnImage({ x: 600, y: 250 }, null)).toBe(false);
   });
 });
 

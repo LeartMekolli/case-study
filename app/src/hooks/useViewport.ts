@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
+import { PinchStep } from "../lib/gesture";
 import { viewReducer } from "../lib/viewReducer";
-import { DEFAULT_VIEW, Point, Size, ZOOM_STEP } from "../lib/viewport";
+import { DEFAULT_VIEW, Point, Size, View, ZOOM_STEP } from "../lib/viewport";
 
 /**
  * The user's view of the image (pan and zoom).
@@ -42,10 +43,25 @@ export function useViewport(container: Size | null, image: Size) {
 
   const fit = useCallback(() => dispatch({ type: "fit" }), []);
 
+  // Two-finger pinch. The view at its start is remembered, and every move
+  // is applied to that (see the "pinch" action), so it never drifts.
+  const pinchStartView = useRef<View>(view);
+  const startPinch = useCallback(() => {
+    pinchStartView.current = view;
+  }, [view]);
+  const pinch = useCallback(
+    (step: PinchStep) => {
+      if (!container) return;
+      const start = pinchStartView.current;
+      dispatch({ type: "pinch", start, step, container, image });
+    },
+    [container, image]
+  );
+
   // When the window resizes, the old pan may be out of range: pull it back.
   useEffect(() => {
     if (container) dispatch({ type: "clamp", container, image });
   }, [container, image]);
 
-  return { view, panBy, zoomAt, zoomIn, zoomOut, fit };
+  return { view, panBy, zoomAt, zoomIn, zoomOut, fit, startPinch, pinch };
 }

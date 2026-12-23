@@ -30,6 +30,14 @@ export function screenToImage(point: Point, rect: Rect): Spot | null {
 }
 
 /**
+ * Whether a screen point is on the drawn image (edges included), e.g. to
+ * decide if a drag may pan. False while the image isn't drawn (rect null).
+ */
+export function isOnImage(point: Point, rect: Rect | null): boolean {
+  return rect !== null && screenToImage(point, rect) !== null;
+}
+
+/**
  * Whether saved thread metadata is a usable spot: x and y are numbers
  * from 0 to 1. Guards against broken or foreign data, so a pin is never
  * drawn in a wrong place.

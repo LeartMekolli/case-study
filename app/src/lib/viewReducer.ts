@@ -1,3 +1,4 @@
+import { PinchStep } from "./gesture";
 import {
   clampPan,
   DEFAULT_VIEW,
@@ -19,6 +20,13 @@ export type ViewAction =
       type: "zoomAt";
       factor: number; // e.g. 1.25 = zoom in 25%, 0.8 = zoom out
       point: Point; // the spot that stays still (canvas coordinates)
+      container: Size;
+      image: Size;
+    }
+  | {
+      type: "pinch";
+      start: View; // the view when the pinch started
+      step: PinchStep; // measured from the fingers at the start (pinchStep)
       container: Size;
       image: Size;
     }
@@ -60,6 +68,27 @@ export function viewReducer(view: View, action: ViewAction): View {
         action.container,
         action.image
       );
+    }
+
+    case "pinch": {
+      // Applied to the view at the pinch's start, not to the last move:
+      // the result only depends on where the fingers are now. Step by step,
+      // a zoom-in blocked at the limit and the zoom-out after it wouldn't
+      // cancel out, and the image would wobble.
+      // Move with the fingers, then zoom around the point between them.
+      const { start, step, container, image } = action;
+      const panned = {
+        ...start,
+        panX: start.panX + step.dx,
+        panY: start.panY + step.dy,
+      };
+      return viewReducer(panned, {
+        type: "zoomAt",
+        factor: step.factor,
+        point: step.center,
+        container,
+        image,
+      });
     }
 
     case "fit":

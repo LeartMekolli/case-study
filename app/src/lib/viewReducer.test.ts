@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_VIEW } from "./viewport";
+import { PinchStep } from "./gesture";
+import { DEFAULT_VIEW, View } from "./viewport";
 import { viewReducer } from "./viewReducer";
 
 describe("viewReducer", () => {
@@ -21,7 +22,7 @@ describe("viewReducer", () => {
   });
 
   it("clamp pulls the image back when the window shrinks", () => {
-    // Smaller window 564×464 → drawn 500×400 at x=32 → panX limit 452.
+    // Smaller window 564×464 (phone padding 12) → drawn 540×432 at x=12 → panX limit 472.
     const view = { zoom: 1, panX: 900, panY: 0 };
     expect(
       viewReducer(view, {
@@ -29,7 +30,7 @@ describe("viewReducer", () => {
         container: { width: 564, height: 464 },
         image,
       }).panX
-    ).toBe(452);
+    ).toBe(472);
   });
 
   // Zoom. Centre of this container: (532, 432).
@@ -75,5 +76,40 @@ describe("viewReducer", () => {
     expect(
       viewReducer({ zoom: 3, panX: 400, panY: -200 }, { type: "fit" })
     ).toEqual(DEFAULT_VIEW);
+  });
+
+  // Pinch: `step` is measured from the fingers at the pinch's start
+  // (pinchStep), and applied to the view at that moment (`start`).
+  const pinch = (start: View, step: PinchStep) =>
+    ({ type: "pinch", start, step, container, image }) as const;
+
+  it("pinch: spreading 2× around the screen centre doubles the zoom", () => {
+    const step = { factor: 2, center: { x: 532, y: 432 }, dx: 0, dy: 0 };
+    expect(viewReducer(DEFAULT_VIEW, pinch(DEFAULT_VIEW, step))).toEqual({
+      zoom: 2,
+      panX: 0,
+      panY: 0,
+    });
+  });
+
+  it("pinch: fingers moving together just pan, even at the 400% limit", () => {
+    const start = { zoom: 4, panX: 0, panY: 0 };
+    const step = { factor: 1, center: { x: 572, y: 462 }, dx: 40, dy: 30 };
+    expect(viewReducer(start, pinch(start, step))).toEqual({
+      zoom: 4,
+      panX: 40,
+      panY: 30,
+    });
+  });
+
+  it("pinch: ignores earlier moves, so the image can't drift or wobble", () => {
+    // Whatever earlier pinch moves did to the view, the result only
+    // depends on the view at the start and where the fingers are now.
+    const start = { zoom: 4, panX: 0, panY: 0 };
+    const step = { factor: 0.96, center: { x: 540, y: 432 }, dx: 8, dy: 0 };
+    const afterEarlierMoves = { zoom: 3.84, panX: -25, panY: 0 };
+    expect(viewReducer(afterEarlierMoves, pinch(start, step))).toEqual(
+      viewReducer(start, pinch(start, step))
+    );
   });
 });

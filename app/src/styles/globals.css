@@ -39,14 +39,13 @@ main {
 
 /* Full-screen canvas; dvh so phone browser bars don't cut it off.
    touch-action: none → finger drags pan the image instead of scrolling
-   or zooming the page. The open hand shows around the image, where a
-   drag pans and a click does nothing. */
+   or zooming the page. Around the image the cursor is the normal arrow:
+   a drag there doesn't pan and a click doesn't comment. */
 .canvas-viewport {
   position: relative;
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
-  cursor: grab;
   touch-action: none;
 }
 
@@ -56,7 +55,7 @@ main {
   cursor: grabbing;
 }
 
-/* Zoom bar, bottom-right. cursor: default so the grab hand doesn't show. */
+/* Zoom bar, bottom-right. cursor: default → the arrow over its label and gaps. */
 .zoom-controls {
   position: absolute;
   right: 16px;
@@ -122,6 +121,12 @@ main {
   left: 0;
   user-select: none;
   -webkit-user-select: none;
+  /* A frame, so the image's edge shows even when the image is light like
+     the background: a click only comments on the image itself. */
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 8%),
+    0 2px 8px rgb(0 0 0 / 6%),
+    0 12px 32px rgb(0 0 0 / 8%);
   /* A click on the image adds a comment, so the cursor is an empty pin
      (like Liveblocks' CommentPin). Hotspot 1 1 is its pointed top-left
      corner, the same corner pins are anchored by, so a new pin lands at
@@ -168,6 +173,34 @@ main {
   top: 0;
   left: 0;
   pointer-events: auto;
+}
+
+/* Resolved threads: the pin stays (there's no comment list to find it
+   otherwise), faded with a ✓; full strength on hover or while open.
+   Liveblocks' pin already animates opacity, and uses ::after itself. */
+.comment-pin[data-resolved] {
+  opacity: 0.5;
+}
+
+.comment-pin[data-resolved]:hover,
+.comment-pin[data-resolved][data-state="open"] {
+  opacity: 1;
+}
+
+.comment-pin[data-resolved]::before {
+  content: "✓";
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
 }
 
 /* Long threads stop growing at POPUP_MAX_HEIGHT (lib/placement.ts), or
@@ -320,8 +353,7 @@ main {
   background: #f3f3f3;
 }
 
-.loading,
-.error {
+.loading {
   position: absolute;
   width: 100vw;
   height: 100vh;
@@ -378,12 +410,14 @@ main {
     --lb-accent: #77f;
   }
 
-  .loading img {
-    filter: invert(1);
+  .image-canvas img {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 10%),
+      0 12px 32px rgb(0 0 0 / 50%);
   }
 
-  .error {
-    color: #fff;
+  .loading img {
+    filter: invert(1);
   }
 
   .thread::after,

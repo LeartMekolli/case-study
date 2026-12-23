@@ -36,6 +36,10 @@ export function Pin({
       side={placement.side}
       align={placement.align}
       onComposerSubmit={onReplySubmit}
+      // Focus the reply box on open, so you can type straight away (as in
+      // Figma). Only with a mouse: on touch screens (tablets, phones in
+      // landscape) it would pop up the on-screen keyboard over the thread.
+      autoFocus={hasMouse()}
       overrides={error ? { THREAD_COMPOSER_PLACEHOLDER: error } : undefined}
     >
       {/* corner="top-left": the pin's pointed corner is the anchored spot. */}
@@ -43,8 +47,19 @@ export function Pin({
         userId={thread.comments[0]?.userId}
         corner="top-left"
         className="comment-pin"
+        // Resolved threads: faded pin with a ✓ (globals.css).
+        data-resolved={thread.resolved || undefined}
         style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
       />
     </FloatingThread>
   );
+}
+
+/**
+ * Whether a mouse or trackpad is the main pointer. Pins only render in the
+ * browser (inside Liveblocks' client-side loading boundary), so `window`
+ * is always there.
+ */
+function hasMouse(): boolean {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }

@@ -2,9 +2,10 @@ import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useElementSize } from "../hooks/useElementSize";
 import { useImage } from "../hooks/useImage";
 import { useMergedRef } from "../hooks/useMergedRef";
-import { usePanDrag } from "../hooks/usePanDrag";
+import { useCanvasGestures } from "../hooks/useCanvasGestures";
 import { useViewport } from "../hooks/useViewport";
 import { useWheelZoom } from "../hooks/useWheelZoom";
+import { isOnImage } from "../lib/anchor";
 import { nextSelection, Selection } from "../lib/selection";
 import { getImageRect, Point, Size } from "../lib/viewport";
 import { CanvasProvider } from "./CanvasContext";
@@ -15,10 +16,11 @@ import { ZoomControls } from "./ZoomControls";
  * The canvas: owns its size, the user's view (pan/zoom), where the image
  * is drawn, and what is open (a thread or the new-comment box).
  *
- * Drags anywhere on it pan the image, the wheel or a trackpad pinch zooms
- * it, and a tap opens/closes comments — including over the comments layer
- * passed in as `children`, which gets the rect and the selection through
- * CanvasContext.
+ * Drags on the image (or a pin) pan it; a drag on the background does
+ * nothing. The wheel, a trackpad pinch or a two-finger pinch on a touch
+ * screen zooms it from anywhere, and a tap opens/closes
+ * comments — including over the comments layer passed in as `children`,
+ * which gets the rect and the selection through CanvasContext.
  */
 export function CanvasViewport({
   image,
@@ -28,10 +30,8 @@ export function CanvasViewport({
   children: ReactNode;
 }) {
   const [containerRef, containerSize] = useElementSize<HTMLDivElement>();
-  const { view, panBy, zoomAt, zoomIn, zoomOut, fit } = useViewport(
-    containerSize,
-    image.size
-  );
+  const { view, panBy, zoomAt, zoomIn, zoomOut, fit, startPinch, pinch } =
+    useViewport(containerSize, image.size);
   const imageState = useImage(image.src);
   const [selection, select] = useState<Selection>(null);
   const [commentsReady, setCommentsReady] = useState(false);
@@ -52,7 +52,19 @@ export function CanvasViewport({
     [tapRect]
   );
 
-  const { isDragging, handlers } = usePanDrag(panBy, onTap);
+  // A drag pans only if it starts on the image.
+  const canPanFrom = useCallback(
+    (point: Point) => isOnImage(point, rect),
+    [rect]
+  );
+
+  const { isDragging, handlers } = useCanvasGestures(
+    panBy,
+    onTap,
+    startPinch,
+    pinch,
+    canPanFrom
+  );
   const wheelRef = useWheelZoom<HTMLDivElement>(zoomAt);
   const ref = useMergedRef(containerRef, wheelRef);
 
