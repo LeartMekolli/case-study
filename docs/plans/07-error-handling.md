@@ -148,3 +148,27 @@
   - Add a `CLAUDE.md` Architecture line about error handling (banner for connection, box keeps the text, offline sends stopped before sending, Retry reloads).
   - Add browser findings to the design doc's Task 7 section.
 - [ ] **Step 5: Hand over commit commands** (docs; lib + tests; banner + readiness + pins; failed sends).
+
+---
+
+## Follow-up: create the room at sign-in (case F)
+
+**Goal:** the first visit to a brand-new room works (the comment box can be typed in), without a reload. This matters most for anyone running the app with a new Liveblocks key: every room is new for them.
+
+**Cause:** when the page opens, Liveblocks loads the room's comments and opens the live connection at about the same time. The live connection creates the room. If the comments request reaches Liveblocks first, it gets `404` (no such room), Liveblocks stores "no permissions" for the room (`permissionHints: {}`), and the comment box disables itself until Liveblocks next refreshes (a reload, a tab switch, or its 5-minute poll).
+
+**Fix:** every request to Liveblocks needs a sign-in from our route first. So the route makes sure the room exists (`liveblocks.getOrCreateRoom`) before it signs the user in. Then the room always exists before the comments request.
+
+**Changes**
+- `lib/rooms.ts` (new): `ROOM_PREFIX = "liveblocks:examples:"` and a pure `roomToCreate(body: unknown): string | null`: the room named in the sign-in request (`{ room }`, sent by Liveblocks), only if it is a string starting with the prefix and has a name after it; otherwise `null`. Only rooms this app is allowed to use get created.
+- `lib/rooms.test.ts` (new): a valid room → its id; another prefix → null; prefix only → null; not a string / missing / not an object → null.
+- `app/api/liveblocks-auth/route.ts`: read the body (an unreadable body counts as none), and if `roomToCreate` returns a room, `await liveblocks.getOrCreateRoom(room, { defaultAccesses: [] })`. Access stays decided by the sign-in (`session.allow`, which now uses `ROOM_PREFIX`). If creating fails, log it and carry on: signing in still works and reports key problems as before.
+- Docs: case F in `00-design.md` Task 7, a `CLAUDE.md` Architecture line.
+
+**Limitation:** Liveblocks reuses a sign-in for other rooms it allows, so switching to another new room without a reload (changing `?exampleId=` in place) skips the route. Not a path users take.
+
+**Checks**
+- [x] New tests fail first, then pass; `npx tsc --noEmit` clean.
+- [x] Before the fix, on a dev server: sign in for a brand-new room, then ask for its comments straight away (no live connection) → `404`. After the fix, the same with another new room → `200`.
+- [x] Browser (user): open `/?exampleId=<new name>` once, tap the image and type straight away: the text appears, no reload needed.
+- [x] Hand over commit commands.
