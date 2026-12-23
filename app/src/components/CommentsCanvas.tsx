@@ -2,7 +2,8 @@ import { useSelf, useThreads } from "@liveblocks/react/suspense";
 import { useCallback, useEffect } from "react";
 import { usePressGuard } from "../hooks/usePressGuard";
 import { useRevealPin } from "../hooks/useRevealPin";
-import { imageToScreen, Spot } from "../lib/anchor";
+import { useSendGuards } from "../hooks/useSendGuards";
+import { imageToScreen, isValidSpot, Spot } from "../lib/anchor";
 import { usesPanel } from "../lib/panel";
 import { choosePlacement } from "../lib/placement";
 import { dropDeletedThread, Selection } from "../lib/selection";
@@ -24,12 +25,14 @@ import { Pin } from "./Pin";
  * than 640px) open them in a panel at the bottom of the screen.
  */
 export function CommentsCanvas() {
-  const { threads } = useThreads();
+  // Threads with broken saved spots are skipped, not drawn in a wrong place.
+  const threads = useThreads().threads.filter((t) => isValidSpot(t.metadata));
   const { rect, area, selection, select, setCommentsReady, panBy } =
     useCanvas();
   const isPressing = usePressGuard();
   const userId = useSelf((me) => me.id);
   const close = useCallback(() => select(null), [select]);
+  const { onNewSubmit, onReplySubmit } = useSendGuards(select);
 
   // Phones: slide the selected pin above the panel when it opens.
   const phone = area !== null && usesPanel(area.width);
@@ -70,7 +73,18 @@ export function CommentsCanvas() {
           <PhonePin userId={userId} position={imageToScreen(selection.spot, rect)} />
         )}
 
-        {selection && <CommentPanel selection={selection} onClose={close} />}
+        {selection && (
+          <CommentPanel
+            selection={selection}
+            onClose={close}
+            onNewSubmit={
+              selection.kind === "new" ? onNewSubmit(selection.spot, close) : undefined
+            }
+            onReplySubmit={
+              selection.kind === "thread" ? onReplySubmit(selection.id) : undefined
+            }
+          />
+        )}
       </div>
     );
   }
@@ -93,14 +107,17 @@ export function CommentsCanvas() {
     <div className="comments-layer">
       {threads.map((thread) => {
         const position = imageToScreen(thread.metadata, rect);
+        const isOpen = selection?.kind === "thread" && selection.id === thread.id;
         return (
           <Pin
             key={thread.id}
             thread={thread}
             position={position}
             placement={choosePlacement(position, area)}
-            open={selection?.kind === "thread" && selection.id === thread.id}
+            open={isOpen}
+            error={isOpen ? selection.error : undefined}
             onOpenChange={handleOpenChange({ kind: "thread", id: thread.id })}
+            onReplySubmit={onReplySubmit(thread.id)}
           />
         );
       })}
@@ -110,9 +127,12 @@ export function CommentsCanvas() {
           spot={selection.spot}
           position={newPosition}
           placement={choosePlacement(newPosition, area)}
+          draft={selection.draft}
+          error={selection.error}
+          failedAt={selection.failedAt}
           onOpenChange={handleOpenChange(selection)}
           // Sent: close the box; the new pin shows closed.
-          onSubmit={close}
+          onSubmit={onNewSubmit(selection.spot, close)}
         />
       )}
     </div>

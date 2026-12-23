@@ -1,5 +1,6 @@
 import { ThreadData } from "@liveblocks/client";
 import { CommentPin, FloatingThread } from "@liveblocks/react-ui";
+import { SubmitHandler } from "../hooks/useSendGuards";
 import { Placement } from "../lib/placement";
 import { Point } from "../lib/viewport";
 
@@ -13,14 +14,19 @@ export function Pin({
   position,
   placement,
   open,
+  error,
   onOpenChange,
+  onReplySubmit,
 }: {
   thread: ThreadData;
   position: Point;
   // Which way the popup opens (from choosePlacement).
   placement: Placement;
   open: boolean;
+  // Why the last reply wasn't sent, shown in the emptied reply box.
+  error: string | undefined;
   onOpenChange: (open: boolean) => void;
+  onReplySubmit: SubmitHandler;
 }) {
   return (
     <FloatingThread
@@ -29,6 +35,8 @@ export function Pin({
       onOpenChange={onOpenChange}
       side={placement.side}
       align={placement.align}
+      onComposerSubmit={onReplySubmit}
+      overrides={error ? { THREAD_COMPOSER_PLACEHOLDER: error } : undefined}
     >
       {/* corner="top-left": the pin's pointed corner is the anchored spot. */}
       <CommentPin

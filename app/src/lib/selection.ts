@@ -1,14 +1,25 @@
+import { CommentBody } from "@liveblocks/client";
 import { screenToImage, Spot } from "./anchor";
 import { Point, Rect } from "./viewport";
 
 /**
  * What is open on the canvas. Only one thing at a time: nothing, the
  * comment box for a new comment at `spot`, or an existing thread.
+ *
+ * When a send failed, `draft` keeps the typed text (to refill the box),
+ * `error` says what went wrong, and `failedAt` is new for every failure (so
+ * the box refills again even if the same text fails twice).
  */
 export type Selection =
   | null
-  | { kind: "new"; spot: Spot }
-  | { kind: "thread"; id: string };
+  | {
+      kind: "new";
+      spot: Spot;
+      draft?: CommentBody;
+      error?: string;
+      failedAt?: number;
+    }
+  | { kind: "thread"; id: string; error?: string };
 
 /**
  * What a tap on the canvas does:

@@ -1,5 +1,7 @@
 import { useSelf } from "@liveblocks/react/suspense";
+import { CommentBody } from "@liveblocks/client";
 import { CommentPin, FloatingComposer } from "@liveblocks/react-ui";
+import { SubmitHandler } from "../hooks/useSendGuards";
 import { Spot } from "../lib/anchor";
 import { Placement } from "../lib/placement";
 import { Point } from "../lib/viewport";
@@ -13,6 +15,9 @@ export function NewCommentPin({
   spot,
   position,
   placement,
+  draft,
+  error,
+  failedAt,
   onOpenChange,
   onSubmit,
 }: {
@@ -20,13 +25,22 @@ export function NewCommentPin({
   position: Point;
   // Which way the popup opens (from choosePlacement).
   placement: Placement;
+  // After a failed send: the text to put back, and what went wrong.
+  draft: CommentBody | undefined;
+  error: string | undefined;
+  failedAt: number | undefined;
   onOpenChange: (open: boolean) => void;
-  onSubmit: () => void;
+  onSubmit: SubmitHandler;
 }) {
   const userId = useSelf((me) => me.id);
 
   return (
     <FloatingComposer
+      // A new key after a failed send remounts the box, so it refills.
+      key={failedAt ?? "new"}
+      defaultValue={draft}
+      // Shown under the box by CSS (Liveblocks has no slot for it).
+      data-error={error}
       open
       onOpenChange={onOpenChange}
       side={placement.side}

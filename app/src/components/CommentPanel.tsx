@@ -2,6 +2,7 @@ import { useThreads } from "@liveblocks/react/suspense";
 import { Composer, Thread } from "@liveblocks/react-ui";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { SubmitHandler } from "../hooks/useSendGuards";
 import { Selection } from "../lib/selection";
 
 /**
@@ -15,9 +16,13 @@ import { Selection } from "../lib/selection";
 export function CommentPanel({
   selection,
   onClose,
+  onNewSubmit,
+  onReplySubmit,
 }: {
   selection: Exclude<Selection, null>;
   onClose: () => void;
+  onNewSubmit?: SubmitHandler;
+  onReplySubmit?: SubmitHandler;
 }) {
   const { threads } = useThreads();
 
@@ -34,13 +39,29 @@ export function CommentPanel({
   if (selection.kind === "thread") {
     const thread = threads.find((t) => t.id === selection.id);
     if (!thread) return null; // deleted: the selection is cleared elsewhere
-    content = <Thread thread={thread} />;
+    content = (
+      <Thread
+        thread={thread}
+        onComposerSubmit={onReplySubmit}
+        // Why the last reply wasn't sent, shown in the emptied reply box.
+        overrides={
+          selection.error
+            ? { THREAD_COMPOSER_PLACEHOLDER: selection.error }
+            : undefined
+        }
+      />
+    );
   } else {
     // A new comment, saved on the tapped spot of the image.
     content = (
       <Composer
+        // A new key after a failed send remounts the box, so it refills.
+        key={selection.failedAt ?? "new"}
+        defaultValue={selection.draft}
+        // Shown under the box by CSS (Liveblocks has no slot for it).
+        data-error={selection.error}
         metadata={{ x: selection.spot.x, y: selection.spot.y }}
-        onComposerSubmit={onClose}
+        onComposerSubmit={onNewSubmit}
         autoFocus
       />
     );
