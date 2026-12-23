@@ -39,7 +39,8 @@ main {
 
 /* Full-screen canvas; dvh so phone browser bars don't cut it off.
    touch-action: none → finger drags pan the image instead of scrolling
-   or zooming the page. */
+   or zooming the page. The open hand shows around the image, where a
+   drag pans and a click does nothing. */
 .canvas-viewport {
   position: relative;
   width: 100vw;
@@ -49,7 +50,9 @@ main {
   touch-action: none;
 }
 
-.canvas-viewport[data-dragging] {
+/* While dragging, the closed hand everywhere, also over the image and pins. */
+.canvas-viewport[data-dragging],
+.canvas-viewport[data-dragging] * {
   cursor: grabbing;
 }
 
@@ -119,6 +122,14 @@ main {
   left: 0;
   user-select: none;
   -webkit-user-select: none;
+  /* A click on the image adds a comment, so the cursor is an empty pin
+     (like Liveblocks' CommentPin). Hotspot 1 1 is its pointed top-left
+     corner, the same corner pins are anchored by, so a new pin lands at
+     the cursor's tip. crosshair if the browser can't show the SVG. */
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M1 1H12a11 11 0 0 1 0 22A11 11 0 0 1 1 12Z' fill='white' stroke='%23333' stroke-width='1.5'/%3E%3C/svg%3E")
+      1 1,
+    crosshair;
 }
 
 /* Centred box over the canvas. */

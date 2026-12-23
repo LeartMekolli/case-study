@@ -21,6 +21,7 @@ Decisions are recorded here as they are made, with a one-line reason.
 - **Pan/zoom built in-house** (no library): a `useViewport` hook + CSS transform, maths in pure functions — the graded "hard parts" must be our own, testable code.
 - **Click on the image adds a comment** (no "+" button / comment mode); if a thread or composer is open, a click only closes it.
 - **Pin dragging removed** — not in the brief; a drag on the canvas always pans.
+- **Cursor shows what a click does:** a pin-shaped comment cursor over the image (a click comments), the open hand around it (a drag pans), the closed hand while dragging.
 - **Threads open inwards from any nearby edge of the image** (left/right and up/down), not only the right edge.
 - **Phones (< ~640px): threads open in a bottom panel**; larger screens use a popup beside the pin (as Figma does).
 - **Window resize keeps the user's zoom and pan**; 100% zoom = image fitted to the screen (fit is a base scale, user zoom multiplies it).

@@ -228,3 +228,34 @@ Suggested commits (user): `feat: anchor comment pins to the image and add click-
 ---
 
 **After this plan:** update `.context/progress.md`; give the user the commit commands.
+
+## Follow-up: the cursor
+
+**Goal:** the cursor shows what a click does. A click on the image adds a comment, so the image shows a comment cursor. The area around the image only pans, so it keeps the open hand.
+
+| Where | Cursor |
+|---|---|
+| On the image | comment cursor: an empty pin, whose pointed top-left corner is the click point |
+| Grey area around the image | open hand (`grab`), unchanged |
+| While dragging, anywhere | closed hand (`grabbing`) |
+| On a pin | pointer (Liveblocks' own), unchanged |
+| Zoom bar | unchanged |
+
+**Changes**
+- `styles/globals.css`:
+  - `.image-canvas img`: `cursor: url("data:image/svg+xml,…") 1 1, crosshair;`. The SVG is a 24px pin drawn like Liveblocks' empty `CommentPin`: white, dark outline, round except the pointed top-left corner. The hotspot `1 1` is the tip of that corner. Pins are anchored by the same corner (`corner="top-left"`), so a new pin lands exactly where the cursor's tip was. `crosshair` is the fallback if the browser can't show the SVG.
+  - `.canvas-viewport[data-dragging]` and everything inside it: `cursor: grabbing`, so a drag that starts on the image (or a pin) shows the closed hand instead of the pin cursor.
+  - Update the comment above `.canvas-viewport`.
+- `CLAUDE.md` Architecture: one line, "Cursor shows what a click does".
+- No TypeScript changes and no new tests: it's CSS only, with nothing to unit-test.
+
+**Not changed:** phones have no cursor. While a thread is open, a click on the image only closes it, but the image still shows the comment cursor.
+
+**Checks**
+- [x] `npx tsc --noEmit` and `npm test` (64 pass, unchanged).
+- [ ] Browser (user, `npm run dev`, Chrome and Safari):
+  1. Hover the image → pin cursor; hover the grey area → open hand.
+  2. Click the image → the new pin's pointed corner lands exactly where the cursor's tip was.
+  3. Drag starting on the image → closed hand while dragging, pin cursor again after letting go.
+  4. Hover a pin → pointer; hover the zoom bar → normal arrow.
+- [ ] Hand over the commit command.
