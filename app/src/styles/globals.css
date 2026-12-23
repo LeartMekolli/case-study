@@ -159,6 +159,27 @@ main {
   pointer-events: auto;
 }
 
+/* Long threads stop growing at POPUP_MAX_HEIGHT (lib/placement.ts), or
+   less on short screens (EDGE_MARGIN above and below). Only the comments
+   scroll; the reply box stays visible at the bottom. */
+.lb-floating-thread {
+  display: flex;
+  flex-direction: column;
+  max-height: min(400px, calc(100dvh - 20px));
+}
+
+.lb-floating-thread .lb-thread-comments {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Comments keep their full height (the list scrolls instead of squashing
+   them), and so does the reply box. */
+.lb-floating-thread .lb-thread-comments > *,
+.lb-floating-thread .lb-thread-composer {
+  flex-shrink: 0;
+}
+
 .image-canvas-message p {
   margin: 0;
 }

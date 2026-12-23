@@ -2,6 +2,7 @@ import { useThreads } from "@liveblocks/react/suspense";
 import { useEffect } from "react";
 import { usePressGuard } from "../hooks/usePressGuard";
 import { imageToScreen } from "../lib/anchor";
+import { choosePlacement } from "../lib/placement";
 import { dropDeletedThread, Selection } from "../lib/selection";
 import { useCanvas } from "./CanvasContext";
 import { NewCommentPin } from "./NewCommentPin";
@@ -17,7 +18,7 @@ import { Pin } from "./Pin";
  */
 export function CommentsCanvas() {
   const { threads } = useThreads();
-  const { rect, selection, select, setCommentsReady } = useCanvas();
+  const { rect, area, selection, select, setCommentsReady } = useCanvas();
   const isPressing = usePressGuard();
 
   // Tell the canvas taps can open comments now (and not after unmount,
@@ -34,7 +35,7 @@ export function CommentsCanvas() {
     if (current !== selection) select(null);
   }, [current, selection, select]);
 
-  if (!rect) return null; // canvas not measured yet
+  if (!rect || !area) return null; // canvas not measured yet
 
   // Liveblocks' popups report open/close requests here.
   // - open: a pin was clicked → open its thread (closing anything else).
@@ -46,22 +47,31 @@ export function CommentsCanvas() {
     else if (!isPressing()) select(null);
   };
 
+  // Where the new-comment box's pin is, if one is open.
+  const newPosition =
+    selection?.kind === "new" ? imageToScreen(selection.spot, rect) : null;
+
   return (
     <div className="comments-layer">
-      {threads.map((thread) => (
-        <Pin
-          key={thread.id}
-          thread={thread}
-          position={imageToScreen(thread.metadata, rect)}
-          open={selection?.kind === "thread" && selection.id === thread.id}
-          onOpenChange={handleOpenChange({ kind: "thread", id: thread.id })}
-        />
-      ))}
+      {threads.map((thread) => {
+        const position = imageToScreen(thread.metadata, rect);
+        return (
+          <Pin
+            key={thread.id}
+            thread={thread}
+            position={position}
+            placement={choosePlacement(position, area)}
+            open={selection?.kind === "thread" && selection.id === thread.id}
+            onOpenChange={handleOpenChange({ kind: "thread", id: thread.id })}
+          />
+        );
+      })}
 
-      {selection?.kind === "new" && (
+      {newPosition && selection?.kind === "new" && (
         <NewCommentPin
           spot={selection.spot}
-          position={imageToScreen(selection.spot, rect)}
+          position={newPosition}
+          placement={choosePlacement(newPosition, area)}
           onOpenChange={handleOpenChange(selection)}
           // Sent: close the box; the new pin shows closed.
           onSubmit={() => select(null)}

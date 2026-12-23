@@ -1,5 +1,6 @@
 import { ThreadData } from "@liveblocks/client";
 import { CommentPin, FloatingThread } from "@liveblocks/react-ui";
+import { Placement } from "../lib/placement";
 import { Point } from "../lib/viewport";
 
 /**
@@ -10,21 +11,24 @@ import { Point } from "../lib/viewport";
 export function Pin({
   thread,
   position,
+  placement,
   open,
   onOpenChange,
 }: {
   thread: ThreadData;
   position: Point;
+  // Which way the popup opens (from choosePlacement).
+  placement: Placement;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    // side="right" for now; task 5 picks the side from the pin's position.
     <FloatingThread
       thread={thread}
       open={open}
       onOpenChange={onOpenChange}
-      side="right"
+      side={placement.side}
+      align={placement.align}
     >
       {/* corner="top-left": the pin's pointed corner is the anchored spot. */}
       <CommentPin

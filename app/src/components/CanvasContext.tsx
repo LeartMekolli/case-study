@@ -1,14 +1,18 @@
 import { createContext, useContext } from "react";
 import { Selection } from "../lib/selection";
-import { Rect } from "../lib/viewport";
+import { Rect, Size } from "../lib/viewport";
 
 /**
  * What the canvas shares with the comments layer: where the image is
- * drawn (null until measured) and what is open. Lives outside Liveblocks,
- * so it works even while the connection is loading.
+ * drawn and how big the canvas is (null until measured), and what is
+ * open. Lives outside Liveblocks, so it works even while the connection
+ * is loading.
  */
 export type CanvasState = {
   rect: Rect | null;
+  // The canvas size (the visible area), null until measured. Threads use
+  // it to decide which way to open.
+  area: Size | null;
   selection: Selection;
   select: (selection: Selection) => void;
   // The comments layer reports when it is on screen (connected to

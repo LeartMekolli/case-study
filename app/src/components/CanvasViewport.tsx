@@ -57,8 +57,8 @@ export function CanvasViewport({
   const ref = useMergedRef(containerRef, wheelRef);
 
   const canvas = useMemo(
-    () => ({ rect, selection, select, setCommentsReady }),
-    [rect, selection]
+    () => ({ rect, area: containerSize, selection, select, setCommentsReady }),
+    [rect, containerSize, selection]
   );
 
   return (

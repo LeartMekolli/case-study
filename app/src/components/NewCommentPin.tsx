@@ -1,6 +1,7 @@
 import { useSelf } from "@liveblocks/react/suspense";
 import { CommentPin, FloatingComposer } from "@liveblocks/react-ui";
 import { Spot } from "../lib/anchor";
+import { Placement } from "../lib/placement";
 import { Point } from "../lib/viewport";
 
 /**
@@ -11,11 +12,14 @@ import { Point } from "../lib/viewport";
 export function NewCommentPin({
   spot,
   position,
+  placement,
   onOpenChange,
   onSubmit,
 }: {
   spot: Spot;
   position: Point;
+  // Which way the popup opens (from choosePlacement).
+  placement: Placement;
   onOpenChange: (open: boolean) => void;
   onSubmit: () => void;
 }) {
@@ -25,6 +29,8 @@ export function NewCommentPin({
     <FloatingComposer
       open
       onOpenChange={onOpenChange}
+      side={placement.side}
+      align={placement.align}
       metadata={{ x: spot.x, y: spot.y }}
       onComposerSubmit={onSubmit}
     >
