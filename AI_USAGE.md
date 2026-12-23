@@ -32,6 +32,8 @@ The AI found that Liveblocks' popups close on any press outside them, so startin
 
 For the thread flip, the AI told me Liveblocks' popups already move away from the window edge on their own. When I tested it, I didn't see that happen, so I asked how. The AI checked in a browser: the popup only flips left at the very last moment near the window's right edge, and near the bottom it just slides up over the pin instead of flipping. So I decided we write our own rule that picks the direction up front: open right and down unless the thread wouldn't fit, then flip. To know a thread's height, long threads get a maximum height and their comments scroll, like in Figma. The AI offered to measure each popup's real size instead, but I chose fixed sizes, so a thread never jumps to the other side while someone is typing a reply.
 
+For the phone layout, the AI tested the thread popup at phone size and found it opened partly off the left edge of the screen, unreadable. I had already decided on a bottom panel like Figma's mobile app. The AI asked what should happen when the panel covers the pin, and I chose to slide the image up so the spot stays visible above the panel, because a comment you can't see the spot of loses its meaning. I also agreed to a ✕ button in the panel, since phones have no Esc key.
+
 ## Technical fixes
 
 Installing Vitest failed because it needs newer Node type definitions than the starter ships with. Rather than forcing the install, the AI upgraded `@types/node` to version 24, which matches the Node version I actually run.

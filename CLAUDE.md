@@ -29,6 +29,7 @@ Decisions are recorded here as they are made, with a one-line reason.
 - **Taps vs drags decided in `usePanDrag`** (≤ 5px = tap); what is open (one thread or the comment box) is a single `Selection` owned by `CanvasViewport` and shared via context.
 - **Open threads/boxes stay open while panning and zooming**; only a tap or Esc closes them (Liveblocks' close-on-outside-press is ignored during a press).
 - **Thread direction decided by our own `choosePlacement`** (fixed sizes, screen edges); Radix's own collision dodging stays on as a backup but isn't needed when ours fits.
+- **Phones (< 640px) use our own `CommentPanel`**, portalled to `<body>` (outside the canvas's touch/wheel handling) and showing Liveblocks' plain `Thread`/`Composer`; when it opens, the image slides up once (`revealOffset`) so the pin stays above it.
 - **New Liveblocks room name** (keeping the `liveblocks:examples:` prefix) so old screen-pixel comments don't load.
 
 ## Code standards

@@ -203,6 +203,41 @@ Edges are the **visible canvas area** (the screen), not the image: when zoomed i
 
 **Found while building (browser checks):** with a fixed 400px height, on an 800px-tall screen every pin below the middle grows upwards (the price of option A). In a long thread Liveblocks' comments shrank and overlapped instead of scrolling → each comment is now kept at full height (`flex-shrink: 0`). On screens shorter than ~420px neither direction fits; the rule picks the bigger side and Radix slides the popup the last bit into view (the backup doing its job; phones get task 6's panel).
 
+## Task 6 — Phone bottom panel (agreed)
+
+**Why:** on a phone (390px wide) the task 5 popup (350px) doesn't fit either side of the pin; in the browser it opened partly off the left edge, unreadable. Phones get a bottom panel instead, as in Figma's mobile app.
+
+**What the user sees**
+- Screens **narrower than 640px**: tapping a pin or the image opens a **panel fixed to the bottom of the screen**, full width, as tall as its content and **at most half the screen**. It slides up.
+  - Thread selected → the thread (comments, replies, reactions); a long thread scrolls inside the panel, reply box stays visible.
+  - New comment → the comment box, focused, saved on the tapped spot.
+- **The pin stays visible:** when the panel opens and the pin would be hidden behind it, the image slides up (once) so the pin sits just above the panel. If task 2's 80px pan limit stops it, the pin may stay partly covered (rare).
+- **Closing:** a **✕ button** in the panel, a tap on the image, or Esc. After closing the image stays where it slid to (no jump back).
+- While the panel is open, panning and zooming work as now; the panel stays open, the pin moves freely (no further automatic sliding).
+- 640px and wider: unchanged (task 5 popup). Crossing 640px (rotate / resize) switches automatically.
+- The phone keyboard must not cover the panel's input (checked in the browser's phone mode; the user checks on a real phone).
+
+**Approaches**
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| **A. Own `CommentPanel` showing Liveblocks' plain `Thread` / `Composer`** | Our own simple, explainable code; Liveblocks still does replies/sending; two display paths, but one shared selection | **Chosen** |
+| B. Restyle the popups to the bottom with CSS on phones | Least code; but fights the library's inline positioning (`!important`), fragile, hard to explain | Rejected |
+| C. Drawer library (`vaul`) | Swipe-to-close for free; extra dependency to explain; rejected in the original design | Rejected |
+
+**How**
+- **Pure functions** (`lib/panel.ts`):
+  - `usesPanel(width)` → `width < 640` (`PANEL_BREAKPOINT = 640`).
+  - `revealOffset(pinY, areaHeight)` → how far to move the image up so the pin's bottom (`pinY + PIN_SIZE`) is a margin above the panel's top (`areaHeight / 2`, the panel's maximum height — fixed, like task 5); `0` if already visible.
+- **`CommentsCanvas`:** if `usesPanel(area.width)`, pins are plain `CommentPin` buttons (no popup) that select their thread, and a `CommentPanel` shows the selection. Otherwise it renders as today.
+- **`CommentPanel`** (new): fixed to the bottom; shows `Thread` or `Composer` (with `metadata: spot`, `onComposerSubmit` → close) for the selection; ✕ button → `select(null)`; CSS slide-up.
+- **Reveal:** when the selection changes to something open on a phone, the comments layer computes the pin's screen position and calls `panBy(0, -revealOffset(...))` once. `panBy` is shared through the canvas context.
+- **Taps in the panel** must not pan or count as taps on the image (it sits outside the canvas's tap handling, like the zoom controls).
+- **Tests:** `usesPanel` (639 → true, 640 → false); `revealOffset` (pin above the panel → 0; pin under it → the exact amount incl. margin; pin exactly at the limit → 0).
+- *Builder's call:* the margin above the panel, animation details, ✕ styling, how the keyboard case is handled (e.g. `dvh` units).
+
+**Found while building (browser checks):** the panel needs `@types/react-dom` for `createPortal` (dev dependency added). The Liveblocks badge (z-index 9999) covered the panel's reply box → the panel sits above it (10000) and the badge shows again when it closes. Finger scrolling and the mouse wheel scroll the thread inside the panel without moving the image, confirming the portal works. The ✕ sits in its own top bar so it never covers the thread's buttons. In `npm run dev`, Next.js's own dev-tools button (bottom-left "N") overlaps the panel; it doesn't exist in the built app.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
