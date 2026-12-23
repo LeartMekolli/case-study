@@ -10,8 +10,8 @@ import { Rect, Size } from "../lib/viewport";
  */
 export type CanvasState = {
   rect: Rect | null;
-  // The canvas size (the visible area), null until measured. Threads use
-  // it to decide which way to open.
+  // The canvas size (the visible area), null until measured. Phones use
+  // it to show the bottom panel (width) and keep a pin above it (height).
   area: Size | null;
   selection: Selection;
   select: (selection: Selection) => void;

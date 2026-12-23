@@ -106,3 +106,31 @@
   - Add a line to `CLAUDE.md` Architecture: "**Thread direction decided by our own `choosePlacement`** (fixed sizes, screen edges); Radix's own collision dodging is left on as a backup but never needed."
   - Note anything found in the browser in the design doc's Task 5 section.
 - [x] **Step 5: Hand over commit commands** to the user (docs, then lib + tests, then wiring + CSS).
+
+---
+
+## Follow-up: the image's edges
+
+**Goal:** threads open inwards from the edges of the **image**, so they open over the image: right and down, unless they wouldn't fit inside the image; then left and/or up.
+
+**Changes**
+- `lib/placement.ts`: `choosePlacement(pin, image)` takes where the image is drawn (`Rect`, canvas pixels) instead of the canvas size. Room is measured to the image's edges:
+  - right room = `image.x + image.width - (pin.x + PIN_SIZE)`, left room = `pin.x - image.x`
+  - down room = `image.y + image.height - pin.y`, up room = `pin.y + PIN_SIZE - image.y`
+  - Same sizes and thresholds as before; if neither way fits, the way with more room (a tie goes to right/down).
+- `lib/placement.test.ts`: the same cases, measured against an image that doesn't start at the canvas's corner, plus:
+  - a small image in a big window (zoomed out): a pin near the image's right edge opens left, although the window has room;
+  - an image bigger than the window (zoomed in): the image's edges decide, not the window's.
+- `components/CommentsCanvas.tsx`: pass `rect` instead of `area`.
+- `components/CanvasContext.tsx`: update the `area` comment (no longer used for the direction).
+- Docs: Task 5 in `00-design.md`, the `CLAUDE.md` lines, `AI_USAGE.md` wording.
+
+**Window edges (zoomed in):** the image runs past the window, so the rule can pick a way that crosses the window's edge. Liveblocks' own dodging (Radix, always on) keeps the popup on screen: near the right edge it flips it left, near the bottom it slides it up. No code needed.
+
+**Checks**
+- [x] New tests fail first, then pass; `npx tsc --noEmit` clean.
+- [ ] Browser (`npm run dev`, desktop size):
+  1. Default zoom: a pin near the image's right edge opens left; near its bottom it grows up.
+  2. Zoomed out: a pin near the image's right edge still opens left, over the image.
+  3. Zoomed in: near the window's right edge the thread opens left; near the window's bottom it slides up and stays fully visible.
+- [ ] Hand over commit commands.

@@ -13,7 +13,7 @@ The reviewers judge decisions and explanations most, especially the hard parts: 
 - Click anywhere on the image → a comment box opens at that exact spot → the comment is saved there and syncs to everyone in real time.
 - Drag the image to pan; zoom in and out with controls.
 - Pins stay on their exact spot on the image at every zoom level and while panning, for every user, on every screen size.
-- Comment threads open inwards when the pin is close to an edge, so they never get clipped.
+- Comment threads open inwards when the pin is close to an edge of the image, so they stay over the image.
 - Works on phones and desktops (responsive).
 - Visible, helpful behaviour when things go wrong: lost connection, empty comment, image that won't load.
 - Optional, planned: editing existing comments.
@@ -65,7 +65,7 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 2. **Pin positions are stored relative to the image**, not the screen. Screen position is computed on every render from the stored image position plus the current pan and zoom. Format: 0–1 fractions of the image (decided in task 4).
 3. **Clicking the image adds a comment.** No `+` button or comment mode. A drag pans; a click (pointer moved less than a few pixels) opens the comment box. If a thread or comment box is already open, a click only closes it. The starter's `+` button and placing mode are removed.
 4. **Pin dragging is removed** (not in the brief; conflicts with panning). `@dnd-kit` goes away.
-5. **Threads open inwards from any nearby edge**: near the right edge → open to the left; near the bottom → grow upwards; and so on. Implemented by our own pure function choosing `FloatingThread`'s `side` and `align`. (Exact rule and thresholds — **Open, task 5**.)
+5. **Threads open inwards from any nearby edge of the image**: near the right edge → open to the left; near the bottom → grow upwards; and so on. Implemented by our own pure function choosing `FloatingThread`'s `side` and `align`. (Exact rule and thresholds — **Open, task 5**.)
 6. **Phones show threads in a bottom panel** that slides up, keeping the pin visible above it (as Figma's mobile app does). Larger screens use the popup beside the pin. Breakpoint around 640px (**Open, task 6** to confirm).
 7. **New Liveblocks room name** (keeping the `liveblocks:examples:` prefix so the auth route still allows it), so old screen-pixel comments don't load.
 8. **Tests:** unit tests for the pure logic (coordinate conversion, zoom/pan maths, edge rule, comment validation). Tool: Vitest (**Open, first task with logic**).
@@ -171,37 +171,37 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 ## Task 5 — Threads open inwards (agreed)
 
 **What the user sees**
-- A thread or new-comment box opens to the right of its pin and grows downwards, as now, **unless it wouldn't fit** before the edge of the visible screen. Then it opens to the left, and/or grows upwards (its bottom lines up with the pin).
-- If neither side fits (a very narrow screen), it opens towards the side with more room. Phones get the bottom panel in task 6.
+- A thread or new-comment box opens to the right of its pin and grows downwards, as now, **unless it wouldn't fit** inside the image. Then it opens to the left, and/or grows upwards (its bottom lines up with the pin).
+- If neither side fits (a small image, e.g. zoomed far out), it opens towards the side with more room. Phones get the bottom panel in task 6.
 - A long thread stops growing at a **maximum height (~400px, lower on short screens)**. Only its list of comments scrolls; the reply box stays visible at the bottom.
 - While a thread is open, panning and zooming keep it open (task 4); its direction is re-checked on every move, so it switches sides when its pin nears an edge. A pin panned off screen takes its thread with it.
 
-**Found during the brainstorm:** Liveblocks' popups (Radix) already dodge the *window* edge on their own, and Liveblocks doesn't let us turn that off. In the browser it flips left near the right edge, but near the bottom it only slides the box up over the pin (no flip), and it reacts only at the last moment. Our rule decides the direction up front; because it always picks a direction that fits, Radix's dodging never needs to act and stays as a backup.
+**Found during the brainstorm:** Liveblocks' popups (Radix) already dodge the *window* edge on their own, and Liveblocks doesn't let us turn that off. In the browser it flips left near the right edge, but near the bottom it only slides the box up over the pin (no flip), and it reacts only at the last moment. Our rule decides the direction up front from the image's edges; Radix's dodging stays on for the window's edges, which matter when zoomed in (the image runs past the window).
 
 **Approaches**
 
 | Choice | Option | Trade-off | Decision |
 |---|---|---|---|
-| Edge rule | **1. "Does it fit?"** — flip only when the popup wouldn't fit before the screen edge | Flips only when needed (like Figma); needs a known height → max height | **Chosen** |
+| Edge rule | **1. "Does it fit?"** — flip only when the popup wouldn't fit before the image's edge | Flips only when needed (like Figma); needs a known height → max height | **Chosen** |
 | | 2. "Which half is the pin in?" | Simplest; but flips even with plenty of room | Rejected |
 | Size the rule checks | **A. Fixed maximum size** (350px wide, max height) | Simple pure function; direction never changes while the thread grows; a short thread near the bottom may grow up when it would have fit down | **Chosen** |
 | | B. The popup's measured size | Flips only when truly needed; but the thread could jump while you type a reply; extra measuring code | Rejected |
 | Long threads | **Max height + scrolling comments list** | Height known, reply box always reachable | **Chosen** |
 | | Liveblocks' "show last N comments" | Comment lengths vary, so the height is still unknown | Rejected |
 
-Edges are the **visible canvas area** (the screen), not the image: when zoomed in the image runs past the screen, so its edges don't decide what gets clipped.
+Edges are the **image's** edges, so threads open over the image. When zoomed in, the image runs past the window; there Liveblocks' own dodging keeps the popup on screen (near the right edge it flips it left, near the bottom it slides it up).
 
 **How**
-- **Pure function** (`lib/placement.ts`): `choosePlacement(pin, area)` → `{ side: "left" | "right", align: "start" | "end" }`. `pin` = the pin's spot in canvas pixels (from `imageToScreen`), `area` = canvas size. Uses fixed constants: popup width (350px), max height, the gap between pin and popup, and a margin from the edge.
-  - Sideways: right if `pin.x + gap + width + margin ≤ area.width`; else left if it fits on the left; else the side with more room.
-  - Vertically: `align: "start"` (grows down) if `pin.y + maxHeight + margin ≤ area.height`; else `"end"` (grows up) if it fits upwards; else the side with more room.
+- **Pure function** (`lib/placement.ts`): `choosePlacement(pin, image)` → `{ side: "left" | "right", align: "start" | "end" }`. `pin` = the pin's spot in canvas pixels (from `imageToScreen`), `image` = where the image is drawn (`rect`). Uses fixed constants: popup width (350px), max height, the gap between pin and popup, and a margin from the edge.
+  - Sideways: right if `pin.x + pinSize + gap + width + margin ≤ image.x + image.width`; else left if it fits between the image's left edge and the pin; else the side with more room.
+  - Vertically: `align: "start"` (grows down) if `pin.y + maxHeight + margin ≤ image.y + image.height`; else `"end"` (grows up) if it fits upwards inside the image; else the side with more room.
 - **Used by** `Pin` (`FloatingThread`) and `NewCommentPin` (`FloatingComposer`) via their `side` / `align` props; recomputed every render.
 - **CSS:** cap the floating thread's height; `.lb-thread-comments` scrolls, `.lb-thread-composer` stays. Cap is lower on short screens.
-- **Tests (6):** centre → right/down; near the right edge → left; near the bottom → up; bottom-right corner → left/up; no room either side → bigger side; exactly on the limit → right/down.
+- **Tests (7):** centre → right/down; near the image's right edge → left; near its bottom → up; bottom-right corner → left/up; small image in a big window and image bigger than the window → the image's edges decide; no room either side → bigger side; exactly on the limit → right/down.
 - **Out of scope:** the phone bottom panel (task 6).
 - *Builder's call:* exact constant values (gap, margin, the cap on short screens), matching Liveblocks' rendered sizes.
 
-**Found while building (browser checks):** with a fixed 400px height, on an 800px-tall screen every pin below the middle grows upwards (the price of option A). In a long thread Liveblocks' comments shrank and overlapped instead of scrolling → each comment is now kept at full height (`flex-shrink: 0`). On screens shorter than ~420px neither direction fits; the rule picks the bigger side and Radix slides the popup the last bit into view (the backup doing its job; phones get task 6's panel).
+**Found while building (browser checks):** with a fixed 400px height, on an image drawn ~800px tall every pin in its lower half grows upwards (the price of option A). In a long thread Liveblocks' comments shrank and overlapped instead of scrolling → each comment is now kept at full height (`flex-shrink: 0`). When the image is drawn shorter than ~420px (a short window, or zoomed out) neither direction fits; the rule picks the bigger side and Radix slides the popup the last bit into view if it reaches the window's edge (phones get task 6's panel).
 
 ## Task 6 — Phone bottom panel (agreed)
 

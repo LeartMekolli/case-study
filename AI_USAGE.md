@@ -10,7 +10,7 @@ I used it to get up to speed on the brief and the Liveblocks starter: what Liveb
 
 ## What the AI got wrong, or what I changed
 
-When the AI summarised the requirements, it described the flip as "threads open inwards near the right edge", which is how the brief words it. I wanted threads to open inwards from whichever edge they're close to: near the right they open to the left, near the bottom they grow upwards. A thread near the left, top or bottom edge would otherwise get clipped the same way.
+When the AI summarised the requirements, it described the flip as "threads open inwards near the right edge of the image", which is how the brief words it. I wanted threads to open inwards from whichever edge of the image they're close to: near the right they open to the left, near the bottom they grow upwards. A thread near the bottom would otherwise hang off the image the same way.
 
 It also flagged a conflict between dragging pins and dragging to pan. I pushed back because the brief never asks for movable pins. That turned out to be a leftover feature of the Liveblocks starter, so I removed pin dragging. Now a drag always pans and comments stay where they were placed.
 
@@ -30,7 +30,7 @@ For click-to-comment, the AI suggested placing pins with our own conversion func
 
 The AI found that Liveblocks' popups close on any press outside them, so starting a pan or clicking a zoom button would throw away a half-typed comment. I decided an open thread or comment box stays open while you pan and zoom (it moves with its pin, as in Figma); only a tap on the image or Esc closes it.
 
-For the thread flip, the AI told me Liveblocks' popups already move away from the window edge on their own. When I tested it, I didn't see that happen, so I asked how. The AI checked in a browser: the popup only flips left at the very last moment near the window's right edge, and near the bottom it just slides up over the pin instead of flipping. So I decided we write our own rule that picks the direction up front: open right and down unless the thread wouldn't fit, then flip. To know a thread's height, long threads get a maximum height and their comments scroll, like in Figma. The AI offered to measure each popup's real size instead, but I chose fixed sizes, so a thread never jumps to the other side while someone is typing a reply.
+For the thread flip, the AI said Liveblocks' popups already move away from the window edge. I didn't see that when I tested it, and a closer look showed they only flip at the last moment on the right, just slide up at the bottom, and know nothing about the image. So I went with our own rule: open right and down unless the thread wouldn't fit inside the image, then flip. Long threads get a maximum height with scrolling comments, like in Figma, so the rule knows how tall a thread can be. The AI offered to measure each popup instead; I kept fixed sizes so a thread never jumps sides while someone is typing.
 
 For the phone layout, the AI tested the thread popup at phone size and found it opened partly off the left edge of the screen, unreadable. I had already decided on a bottom panel like Figma's mobile app. The AI asked what should happen when the panel covers the pin, and I chose to slide the image up so the spot stays visible above the panel, because a comment you can't see the spot of loses its meaning. I also agreed to a ✕ button in the panel, since phones have no Esc key.
 

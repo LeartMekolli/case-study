@@ -113,7 +113,7 @@ export function CommentsCanvas() {
             key={thread.id}
             thread={thread}
             position={position}
-            placement={choosePlacement(position, area)}
+            placement={choosePlacement(position, rect)}
             open={isOpen}
             error={isOpen ? selection.error : undefined}
             onOpenChange={handleOpenChange({ kind: "thread", id: thread.id })}
@@ -126,7 +126,7 @@ export function CommentsCanvas() {
         <NewCommentPin
           spot={selection.spot}
           position={newPosition}
-          placement={choosePlacement(newPosition, area)}
+          placement={choosePlacement(newPosition, rect)}
           draft={selection.draft}
           error={selection.error}
           failedAt={selection.failedAt}
