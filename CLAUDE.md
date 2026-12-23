@@ -32,6 +32,7 @@ Decisions are recorded here as they are made, with a one-line reason.
 - **Phones (< 640px) use our own `CommentPanel`**, portalled to `<body>` (outside the canvas's touch/wheel handling) and showing Liveblocks' plain `Thread`/`Composer`; when it opens, the image slides up once (`revealOffset`) so the pin stays above it.
 - **Errors:** connection problems → one `ConnectionBanner` at the top (image keeps working); a failed new comment keeps its text in the box (`draft` on the selection). Offline sends are stopped before sending (`canSend`: Liveblocks status + `navigator.onLine`), because Liveblocks drops offline sends without reporting them. Retry reloads the page.
 - **New Liveblocks room name** (keeping the `liveblocks:examples:` prefix) so old screen-pixel comments don't load.
+- **Sign-in creates the room first** (`getOrCreateRoom` in the auth route, `liveblocks:examples:` rooms only), so the first visit to a new room isn't stuck with a disabled comment box.
 
 ## Code standards
 - TypeScript strict; no `any`.
