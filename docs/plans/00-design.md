@@ -238,6 +238,76 @@ Edges are the **visible canvas area** (the screen), not the image: when zoomed i
 
 **Found while building (browser checks):** the panel needs `@types/react-dom` for `createPortal` (dev dependency added). The Liveblocks badge (z-index 9999) covered the panel's reply box → the panel sits above it (10000) and the badge shows again when it closes. Finger scrolling and the mouse wheel scroll the thread inside the panel without moving the image, confirming the portal works. The ✕ sits in its own top bar so it never covers the thread's buttons. In `npm run dev`, Next.js's own dev-tools button (bottom-left "N") overlaps the panel; it doesn't exist in the built app.
 
+## Task 7 — Error handling (agreed)
+
+**Why:** the brief judges visible error handling, and "no silent failures" is an anti-goal. Reviewers will likely turn the network off, send a comment, or break the key.
+
+**What Liveblocks already handles (researched in its source and tested in the browser):**
+- Empty / whitespace-only comments: the send button is disabled (its emptiness check trims the text).
+- Short connection blips: reconnects quietly; only drops longer than **5s** are reported as "lost".
+- (Ours, task 1: image load failure → message + Retry.)
+
+**What fails silently today (each reproduced in a throwaway room, `?exampleId=claude-test`):**
+
+| # | Case | Today |
+|---|---|---|
+| A | Sign-in fails (missing/wrong secret key, auth 403) | Loading logo forever; taps do nothing |
+| B | Comments fail to load | Loading logo forever (20s+); our `ErrorBoundary` never shows — Liveblocks retries instead of throwing |
+| C | Connection lost | Nothing on screen |
+| D | Send while offline | Box closes, comment vanishes, never comes back. **Liveblocks reports no error** (its source only emits errors that have a server response; network errors are rethrown) |
+| E | Server rejects a send | Pin flashes and vanishes in <0.5s; Liveblocks emits `CREATE_THREAD_ERROR` (with the text `body` and the `metadata` spot) — nothing shows it |
+| F | First second of a brand-new room | The comment box opens **disabled** (Liveblocks' own "can this user comment?" check, `useHasPermissionAccess`); typed letters are lost |
+
+**What the user sees (decided)**
+- **Connection problems → one banner at the top of the screen**; the image keeps panning and zooming underneath (it never depends on Liveblocks, task 1). Short, plain wording; no codes:
+  - loading takes more than a few seconds → "Connecting to comments…"
+  - connection lost (>5s) → "Connection lost. Trying to reconnect…"
+  - failed / sign-in error → "Couldn't connect to comments." + **Retry**
+  - all fine → no banner.
+- **Send problems → at the comment box.** The text is never lost (new comments):
+  - offline when pressing send → the send is stopped, the text stays, a short red message under the box ("You're offline — your comment wasn't sent. Try again when you're back online.").
+  - server rejects it → the box reopens at the same spot with the text and "Couldn't send your comment. Please try again."
+- **The image error** stays in the middle (task 1): without the image there's nothing else to show.
+- **Taps open the comment box only once it can be typed in** (fixes F).
+- **Pins with broken metadata** (missing / non-numeric / outside 0–1 `x`, `y`) are skipped, not drawn in a wrong place.
+- **Closing the tab with a send still pending** → the browser's "Leave site?" warning (Liveblocks' `preventUnsavedChanges`).
+- **Known limitation (accepted, noted in private todos):** a reply inside an existing thread sent while offline is stopped with a message, but its text can't be put back (Liveblocks' thread reply box has no `defaultValue`). A send that fails mid-flight (connection drops during the request) is still silent apart from the banner.
+
+**Approaches**
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| **A. Own small pieces on Liveblocks' public hooks** (`useStatus`, `useLostConnectionListener`, `useErrorListener`, `onComposerSubmit` + `preventDefault`, `defaultValue`), rules in pure functions | Errors shown where they happen; text kept; testable; no new dependency | **Chosen** |
+| B. Toast library (e.g. `sonner`) | Less layout work; but toasts vanish, extra dependency, not where the error happened, doesn't keep the text | Rejected |
+| C. React error boundaries | Liveblocks retries forever instead of throwing (tested), so a boundary never triggers | Rejected |
+
+No Liveblocks code is changed; everything uses its public API.
+
+**How**
+- **Pure functions** (`lib/connection.ts`, `lib/selection.ts`, `lib/anchor.ts` — builder's call on exact files):
+  - `connectionMessage({ status, lost, failed, slow })` → `{ text, canRetry } | null`.
+  - `canSend(status)` → `true` only when `"connected"`.
+  - `isValidSpot(metadata)` → `x`, `y` are finite numbers in 0–1.
+- **`ConnectionBanner`** (new): rendered inside `RoomProvider` but **outside** `ClientSideSuspense`/`ErrorBoundary`, so it shows while comments are stuck loading. Uses `useStatus`, `useLostConnectionListener` ("lost"/"restored"/"failed"), `useErrorListener` (`ROOM_CONNECTION_ERROR` → failed), and a timer for "slow" (comments not ready after ~3s). Retry → `room.reconnect()` (from `useRoom()`). Fixed at the top, centred, above the canvas; doesn't block pan/zoom.
+- **Failed drafts:** the `"new"` selection gains optional `draft?: CommentBody` and `error?: string`.
+  - Offline: `onComposerSubmit` checks `canSend(status)`; if not, `event.preventDefault()` and `select({ kind: "new", spot, draft: comment.body, error })`. (Liveblocks empties the box after any submit, so the box is refilled from `draft`.)
+  - Server error: `useErrorListener` on `CREATE_THREAD_ERROR` → `select({ kind: "new", spot: error.context.metadata, draft: body, error })` (spot validated with `isValidSpot`).
+  - `NewCommentPin` (popup) and `CommentPanel` (phone) pass `defaultValue={draft}` and show `error` under the box; the box remounts when the draft changes (a `key`).
+  - Replies (`Thread`'s `onComposerSubmit`): offline → `preventDefault` + show the error message (text not restorable).
+- **F:** the readiness guard (`setCommentsReady`) also waits until commenting is allowed. *Builder's call:* confirm which signal Liveblocks' composer uses and gate on the public equivalent (`useSelf(me => me.canComment)`), checked in a brand-new room.
+- **Invalid pins:** `CommentsCanvas` filters threads with `isValidSpot(thread.metadata)`.
+- **`preventUnsavedChanges`** on `LiveblocksProvider`.
+- **Tests:** `connectionMessage` (each state, priority: failed > lost > slow > none), `canSend`, `isValidSpot` (valid, missing, NaN, out of range).
+- *Builder's call:* banner styling (light/dark via Liveblocks variables, like the phone panel), the "slow" delay, exact error wording within the above.
+
+**Found while building (browser checks):**
+- **Case F dropped for now** (user's call). In a brand-new room the box isn't just disabled for ~1s: on the *first visit* it never enables (the first comments request gets `404 ROOM_NOT_FOUND`, so the permission answer is empty); a reload fixes it. `useSelf(me => me.canComment)` doesn't help. Creating the room in the auth route (`getOrCreateRoom`) was tried but only against a stale production build, so it's untested. Noted in the private todos and for the README.
+- **Liveblocks needs 2–4s to notice going offline**; a send in that window was still lost. `canSend` also checks `navigator.onLine`, which the browser updates at once.
+- **Retry reloads the page** instead of `room.reconnect()`: a stuck comments load isn't a socket problem.
+- **The message under the box** is passed as `data-error` on Liveblocks' `<form>` and shown with CSS `::after` (Liveblocks has no slot there). Liveblocks' popup styles make `::after` absolute, so it's reset to `position: static`.
+- **Each failed send gets a new `failedAt`,** so the box remounts and refills even when the same text fails twice.
+- **Offline replies** show the message as the emptied reply box's placeholder (`THREAD_COMPOSER_PLACEHOLDER` override).
+
 ## Task order
 
 1. Image on the canvas, with load error handling
