@@ -1,11 +1,15 @@
-import { useThreads } from "@liveblocks/react/suspense";
-import { useEffect } from "react";
+import { useSelf, useThreads } from "@liveblocks/react/suspense";
+import { useCallback, useEffect } from "react";
 import { usePressGuard } from "../hooks/usePressGuard";
-import { imageToScreen } from "../lib/anchor";
+import { useRevealPin } from "../hooks/useRevealPin";
+import { imageToScreen, Spot } from "../lib/anchor";
+import { usesPanel } from "../lib/panel";
 import { choosePlacement } from "../lib/placement";
 import { dropDeletedThread, Selection } from "../lib/selection";
 import { useCanvas } from "./CanvasContext";
+import { CommentPanel } from "./CommentPanel";
 import { NewCommentPin } from "./NewCommentPin";
+import { PhonePin } from "./PhonePin";
 import { Pin } from "./Pin";
 
 /**
@@ -15,11 +19,23 @@ import { Pin } from "./Pin";
  *
  * The layer itself lets clicks through to the image (pointer-events: none
  * in CSS); only the pins catch them.
+ *
+ * Larger screens open threads in a popup beside the pin; phones (narrower
+ * than 640px) open them in a panel at the bottom of the screen.
  */
 export function CommentsCanvas() {
   const { threads } = useThreads();
-  const { rect, area, selection, select, setCommentsReady } = useCanvas();
+  const { rect, area, selection, select, setCommentsReady, panBy } =
+    useCanvas();
   const isPressing = usePressGuard();
+  const userId = useSelf((me) => me.id);
+  const close = useCallback(() => select(null), [select]);
+
+  // Phones: slide the selected pin above the panel when it opens.
+  const phone = area !== null && usesPanel(area.width);
+  const spot = selectedSpot(selection, threads);
+  const pinY = spot && rect ? imageToScreen(spot, rect).y : null;
+  useRevealPin(selection, pinY, area?.height ?? null, phone, panBy);
 
   // Tell the canvas taps can open comments now (and not after unmount,
   // e.g. when the connection fails and the error message replaces us).
@@ -36,6 +52,28 @@ export function CommentsCanvas() {
   }, [current, selection, select]);
 
   if (!rect || !area) return null; // canvas not measured yet
+
+  if (phone) {
+    return (
+      <div className="comments-layer">
+        {threads.map((thread) => (
+          <PhonePin
+            key={thread.id}
+            userId={thread.comments[0]?.userId}
+            position={imageToScreen(thread.metadata, rect)}
+            onSelect={() => select({ kind: "thread", id: thread.id })}
+          />
+        ))}
+
+        {/* Marks the spot of the new comment being written. */}
+        {selection?.kind === "new" && (
+          <PhonePin userId={userId} position={imageToScreen(selection.spot, rect)} />
+        )}
+
+        {selection && <CommentPanel selection={selection} onClose={close} />}
+      </div>
+    );
+  }
 
   // Liveblocks' popups report open/close requests here.
   // - open: a pin was clicked → open its thread (closing anything else).
@@ -74,9 +112,21 @@ export function CommentsCanvas() {
           placement={choosePlacement(newPosition, area)}
           onOpenChange={handleOpenChange(selection)}
           // Sent: close the box; the new pin shows closed.
-          onSubmit={() => select(null)}
+          onSubmit={close}
         />
       )}
     </div>
   );
+}
+
+/** Where on the image the open thread or new comment is, if anything. */
+function selectedSpot(
+  selection: Selection,
+  threads: { id: string; metadata: Spot }[]
+): Spot | null {
+  if (selection?.kind === "new") return selection.spot;
+  if (selection?.kind === "thread") {
+    return threads.find((t) => t.id === selection.id)?.metadata ?? null;
+  }
+  return null;
 }

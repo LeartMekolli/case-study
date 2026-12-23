@@ -168,7 +168,15 @@ main {
   max-height: min(400px, calc(100dvh - 20px));
 }
 
-.lb-floating-thread .lb-thread-comments {
+/* The same scrolling rules for a thread in the phone panel. */
+.comment-panel .lb-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lb-floating-thread .lb-thread-comments,
+.comment-panel .lb-thread-comments {
   min-height: 0;
   overflow-y: auto;
 }
@@ -176,8 +184,63 @@ main {
 /* Comments keep their full height (the list scrolls instead of squashing
    them), and so does the reply box. */
 .lb-floating-thread .lb-thread-comments > *,
-.lb-floating-thread .lb-thread-composer {
+.lb-floating-thread .lb-thread-composer,
+.comment-panel .lb-thread-comments > *,
+.comment-panel .lb-thread-composer {
   flex-shrink: 0;
+}
+
+/* Phones: the open thread or new comment, fixed to the bottom of the
+   screen, at most half its height. Above the zoom bar and the Liveblocks
+   badge (z-index 9999), which would otherwise cover the reply box; the
+   badge shows again when the panel closes. */
+.comment-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  max-height: 50dvh;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  background: var(--lb-background);
+  color: var(--lb-foreground);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 6%),
+    0 -8px 26px rgb(0 0 0 / 12%);
+  touch-action: auto;
+  animation: comment-panel-in 200ms ease-out;
+}
+
+/* Liveblocks' own menus (⋯, emoji picker, @mentions) are added to <body>
+   with no z-index, so they'd open behind the panel. Keep them on top. */
+.lb-portal {
+  z-index: 10001;
+}
+
+@keyframes comment-panel-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* A small bar on top holding the close button, so it never covers the
+   thread's own buttons. */
+.comment-panel-close {
+  flex-shrink: 0;
+  align-self: flex-end;
+  width: 40px;
+  height: 40px;
+  margin: 4px 4px 0 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
 }
 
 .image-canvas-message p {
