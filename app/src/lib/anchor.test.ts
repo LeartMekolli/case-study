@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageToScreen, screenToImage } from "./anchor";
+import { imageToScreen, isValidSpot, screenToImage } from "./anchor";
 import { getImageRect } from "./viewport";
 
 // The image as it's drawn on screen: 100px from the left, 50px from the top.
@@ -56,5 +56,19 @@ describe("anchoring", () => {
     const back = imageToScreen(spot!, zoomedAndPanned);
     expect(back.x).toBeCloseTo(400);
     expect(back.y).toBeCloseTo(300);
+  });
+});
+
+describe("isValidSpot", () => {
+  it("accepts only spots inside the image", () => {
+    expect(isValidSpot({ x: 0.5, y: 0.2 })).toBe(true);
+    expect(isValidSpot({ x: 0, y: 1 })).toBe(true);
+
+    expect(isValidSpot({ x: 1.2, y: 0.5 })).toBe(false); // outside the image
+    expect(isValidSpot({ x: NaN, y: 0 })).toBe(false);
+    expect(isValidSpot({ x: "0.5", y: 0.5 })).toBe(false); // not a number
+    expect(isValidSpot({ y: 0.5 })).toBe(false); // x missing
+    expect(isValidSpot(null)).toBe(false);
+    expect(isValidSpot({})).toBe(false);
   });
 });

@@ -28,3 +28,18 @@ export function screenToImage(point: Point, rect: Rect): Spot | null {
   if (x < 0 || x > 1 || y < 0 || y > 1) return null;
   return { x, y };
 }
+
+/**
+ * Whether saved thread metadata is a usable spot: x and y are numbers
+ * from 0 to 1. Guards against broken or foreign data, so a pin is never
+ * drawn in a wrong place.
+ */
+export function isValidSpot(value: unknown): value is Spot {
+  if (typeof value !== "object" || value === null) return false;
+  const { x, y } = value as Record<string, unknown>;
+  return isFraction(x) && isFraction(y);
+}
+
+function isFraction(n: unknown): boolean {
+  return typeof n === "number" && n >= 0 && n <= 1; // NaN fails both checks
+}
