@@ -10,6 +10,9 @@ export function Providers({ children }: PropsWithChildren) {
       // The free-plan badge defaults to bottom-right, on top of our zoom
       // controls; move it to the free corner.
       badgeLocation="bottom-left"
+      // Closing the tab while a comment is still being saved shows the
+      // browser's "Leave site?" warning.
+      preventUnsavedChanges
       // Get users' info from their ID
       resolveUsers={async ({ userIds }) => {
         const searchParams = new URLSearchParams(
