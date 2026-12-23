@@ -39,6 +39,19 @@ npm test
 
 These are unit tests (Vitest) for the logic in `app/src/lib/`: coordinates, zoom and pan, thread placement, selection, connection and room rules.
 
+## AI usage
+
+**Tools:** Claude Code, running inside Conductor.
+
+**What I used it for:** reading the brief and learning how the Liveblocks starter stores and shows comments, talking through the design, writing a plan for each task (`docs/plans/`), building and testing each one, and checking it in a browser.
+
+**Where the AI was wrong, or I changed it:**
+- **Cursor:** it left the "drag" hand over the image. A click there adds a comment, so the image now shows a comment cursor.
+- **Offline comments:** it assumed Liveblocks reports a failed send. I had it check: offline, it doesn't, and the comment just vanished. Now the app checks the connection before sending and keeps the text.
+- **Thread flip:** it said Liveblocks' popups already move away from the edge. I tested it and they didn't, not properly, so we wrote our own rule. Its first version measured against the screen's edge; the brief says the image's, so I changed it.
+
+More examples, and the decisions I made along the way: [AI_USAGE.md](AI_USAGE.md)
+
 # Full Stack Developer Case Study
 
 Thank you for taking part in our hiring process. This case study is the second stage. It has one required coding task (Part B) and one optional written task (Part A).
