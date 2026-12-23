@@ -34,6 +34,8 @@ For the thread flip, the AI told me Liveblocks' popups already move away from th
 
 For the phone layout, the AI tested the thread popup at phone size and found it opened partly off the left edge of the screen, unreadable. I had already decided on a bottom panel like Figma's mobile app. The AI asked what should happen when the panel covers the pin, and I chose to slide the image up so the spot stays visible above the panel, because a comment you can't see the spot of loses its meaning. I also agreed to a ✕ button in the panel, since phones have no Esc key.
 
+For error handling, I asked the AI to first check what Liveblocks already handles. It read Liveblocks' source and reproduced each failure in a throwaway room: Liveblocks blocks empty comments, but a failed sign-in or a failed load leaves a loading spinner forever, a lost connection shows nothing, and a comment sent while offline just disappears. It also found that Liveblocks doesn't report offline send failures at all, only ones the server answers. I decided on a banner at the top for connection problems, so the image stays usable, and on keeping the typed text in the comment box when a send fails, because losing what someone wrote is the worst failure. Replies inside a thread can't get their text back with Liveblocks' components, which I accepted as a known limitation.
+
 ## Technical fixes
 
 Installing Vitest failed because it needs newer Node type definitions than the starter ships with. Rather than forcing the install, the AI upgraded `@types/node` to version 24, which matches the Node version I actually run.
