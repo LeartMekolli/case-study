@@ -28,6 +28,7 @@ Decisions are recorded here as they are made, with a one-line reason.
 - **Pins stored as 0–1 fractions of the image** (`{ x, y }` thread metadata); screen position computed on every render by `imageToScreen` — independent of screen size, zoom and pan.
 - **Taps vs drags decided in `usePanDrag`** (≤ 5px = tap); what is open (one thread or the comment box) is a single `Selection` owned by `CanvasViewport` and shared via context.
 - **Open threads/boxes stay open while panning and zooming**; only a tap or Esc closes them (Liveblocks' close-on-outside-press is ignored during a press).
+- **Thread direction decided by our own `choosePlacement`** (fixed sizes, screen edges); Radix's own collision dodging stays on as a backup but isn't needed when ours fits.
 - **New Liveblocks room name** (keeping the `liveblocks:examples:` prefix) so old screen-pixel comments don't load.
 
 ## Code standards

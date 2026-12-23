@@ -30,6 +30,8 @@ For click-to-comment, the AI suggested placing pins with our own conversion func
 
 The AI found that Liveblocks' popups close on any press outside them, so starting a pan or clicking a zoom button would throw away a half-typed comment. I decided an open thread or comment box stays open while you pan and zoom (it moves with its pin, as in Figma); only a tap on the image or Esc closes it.
 
+For the thread flip, the AI told me Liveblocks' popups already move away from the window edge on their own. When I tested it, I didn't see that happen, so I asked how. The AI checked in a browser: the popup only flips left at the very last moment near the window's right edge, and near the bottom it just slides up over the pin instead of flipping. So I decided we write our own rule that picks the direction up front: open right and down unless the thread wouldn't fit, then flip. To know a thread's height, long threads get a maximum height and their comments scroll, like in Figma. The AI offered to measure each popup's real size instead, but I chose fixed sizes, so a thread never jumps to the other side while someone is typing a reply.
+
 ## Technical fixes
 
 Installing Vitest failed because it needs newer Node type definitions than the starter ships with. Rather than forcing the install, the AI upgraded `@types/node` to version 24, which matches the Node version I actually run.
