@@ -1,7 +1,6 @@
 import { PinchStep } from "./gesture";
 import {
   clampPan,
-  DEFAULT_VIEW,
   MAX_ZOOM,
   MIN_ZOOM,
   Point,
@@ -10,27 +9,29 @@ import {
 } from "./viewport";
 
 /**
- * Everything that can change the view. `container` and `image` (natural
- * size) are passed in so the reducer can enforce the pan limit.
+ * Where the image is shown: the canvas size, the image's natural size and
+ * the fit padding (fitPadding). Every action carries it, so the reducer
+ * can enforce the pan limit.
  */
+type Frame = { container: Size; image: Size; padding: number };
+
+/** Everything that can change the view. */
 export type ViewAction =
-  | { type: "panBy"; dx: number; dy: number; container: Size; image: Size }
-  | { type: "clamp"; container: Size; image: Size }
-  | {
+  | ({ type: "panBy"; dx: number; dy: number } & Frame)
+  | ({ type: "clamp" } & Frame)
+  | ({
       type: "zoomAt";
       factor: number; // e.g. 1.25 = zoom in 25%, 0.8 = zoom out
       point: Point; // the spot that stays still (canvas coordinates)
-      container: Size;
-      image: Size;
-    }
-  | {
+    } & Frame)
+  | ({
       type: "pinch";
       start: View; // the view when the pinch started
       step: PinchStep; // measured from the fingers at the start (pinchStep)
-      container: Size;
-      image: Size;
-    }
-  | { type: "fit" };
+    } & Frame)
+  // A whole view, e.g. one frame of a glide (useAnimatedView). Fit is a
+  // glide to DEFAULT_VIEW, so it uses this too.
+  | ({ type: "set"; view: View } & Frame);
 
 /** Pure: current view + action → new view. The stored pan is always clamped. */
 export function viewReducer(view: View, action: ViewAction): View {
@@ -39,12 +40,13 @@ export function viewReducer(view: View, action: ViewAction): View {
       return clampPan(
         { ...view, panX: view.panX + action.dx, panY: view.panY + action.dy },
         action.container,
-        action.image
+        action.image,
+        action.padding
       );
 
     case "clamp":
       // Used after a window resize: the old pan may now be out of range.
-      return clampPan(view, action.container, action.image);
+      return clampPan(view, action.container, action.image, action.padding);
 
     case "zoomAt": {
       const zoom = Math.min(
@@ -66,7 +68,8 @@ export function viewReducer(view: View, action: ViewAction): View {
           panY: view.panY * k + (action.point.y - centerY) * (1 - k),
         },
         action.container,
-        action.image
+        action.image,
+        action.padding
       );
     }
 
@@ -76,7 +79,7 @@ export function viewReducer(view: View, action: ViewAction): View {
       // a zoom-in blocked at the limit and the zoom-out after it wouldn't
       // cancel out, and the image would wobble.
       // Move with the fingers, then zoom around the point between them.
-      const { start, step, container, image } = action;
+      const { start, step, container, image, padding } = action;
       const panned = {
         ...start,
         panX: start.panX + step.dx,
@@ -88,10 +91,11 @@ export function viewReducer(view: View, action: ViewAction): View {
         point: step.center,
         container,
         image,
+        padding,
       });
     }
 
-    case "fit":
-      return DEFAULT_VIEW;
+    case "set":
+      return clampPan(action.view, action.container, action.image, action.padding);
   }
 }

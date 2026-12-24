@@ -65,7 +65,8 @@ describe("anchoring", () => {
     const zoomedAndPanned = getImageRect(
       { width: 1064, height: 864 },
       { width: 2000, height: 1600 },
-      { zoom: 2.5, panX: -120, panY: 40 }
+      { zoom: 2.5, panX: -120, panY: 40 },
+      32
     );
     const spot = screenToImage({ x: 400, y: 300 }, zoomedAndPanned);
     expect(spot).not.toBeNull();

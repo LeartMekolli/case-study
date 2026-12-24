@@ -7,16 +7,17 @@ describe("viewReducer", () => {
   // Fitted (padding 32): drawn 1000×800 → panX limit ±952.
   const container = { width: 1064, height: 864 };
   const image = { width: 2000, height: 1600 };
+  const padding = 32;
 
   it("panBy moves the view by the drag distance", () => {
     expect(
-      viewReducer(DEFAULT_VIEW, { type: "panBy", dx: 10, dy: -20, container, image })
+      viewReducer(DEFAULT_VIEW, { type: "panBy", dx: 10, dy: -20, container, image, padding })
     ).toEqual({ zoom: 1, panX: 10, panY: -20 });
   });
 
   it("panBy never goes past the limit", () => {
     expect(
-      viewReducer(DEFAULT_VIEW, { type: "panBy", dx: 5000, dy: 0, container, image })
+      viewReducer(DEFAULT_VIEW, { type: "panBy", dx: 5000, dy: 0, container, image, padding })
         .panX
     ).toBe(952);
   });
@@ -29,13 +30,14 @@ describe("viewReducer", () => {
         type: "clamp",
         container: { width: 564, height: 464 },
         image,
+        padding: 12,
       }).panX
     ).toBe(472);
   });
 
   // Zoom. Centre of this container: (532, 432).
   const at = (factor: number, x: number, y: number) =>
-    ({ type: "zoomAt", factor, point: { x, y }, container, image }) as const;
+    ({ type: "zoomAt", factor, point: { x, y }, container, image, padding }) as const;
 
   it("zooms around the screen centre: pan scales with the zoom", () => {
     expect(
@@ -72,16 +74,20 @@ describe("viewReducer", () => {
     ).toBe(702);
   });
 
-  it("fit resets to 100%, centred", () => {
-    expect(
-      viewReducer({ zoom: 3, panX: 400, panY: -200 }, { type: "fit" })
-    ).toEqual(DEFAULT_VIEW);
+  it("set: replaces the view, within the pan limits", () => {
+    const set = (view: View) => ({ type: "set", view, container, image, padding }) as const;
+    expect(viewReducer(DEFAULT_VIEW, set({ zoom: 2, panX: 10, panY: 5 }))).toEqual({
+      zoom: 2,
+      panX: 10,
+      panY: 5,
+    });
+    expect(viewReducer(DEFAULT_VIEW, set({ zoom: 1, panX: 5000, panY: 0 })).panX).toBe(952);
   });
 
   // Pinch: `step` is measured from the fingers at the pinch's start
   // (pinchStep), and applied to the view at that moment (`start`).
   const pinch = (start: View, step: PinchStep) =>
-    ({ type: "pinch", start, step, container, image }) as const;
+    ({ type: "pinch", start, step, container, image, padding }) as const;
 
   it("pinch: spreading 2× around the screen centre doubles the zoom", () => {
     const step = { factor: 2, center: { x: 532, y: 432 }, dx: 0, dy: 0 };

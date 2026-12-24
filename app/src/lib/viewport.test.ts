@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clampPan,
   DEFAULT_VIEW,
-  getFitPadding,
+  fitPadding,
   getFitScale,
   getImageRect,
 } from "./viewport";
@@ -48,15 +48,10 @@ describe("getFitScale", () => {
   });
 });
 
-describe("getFitPadding", () => {
-  it("uses 12px on phones (narrower than 640px)", () => {
-    expect(getFitPadding({ width: 390, height: 844 })).toBe(12);
-    expect(getFitPadding({ width: 639, height: 800 })).toBe(12);
-  });
-
-  it("uses 32px from 640px up", () => {
-    expect(getFitPadding({ width: 640, height: 800 })).toBe(32);
-    expect(getFitPadding({ width: 1440, height: 900 })).toBe(32);
+describe("fitPadding", () => {
+  it("is 12px on phones, 32px elsewhere", () => {
+    expect(fitPadding(true)).toBe(12);
+    expect(fitPadding(false)).toBe(32);
   });
 });
 
@@ -64,11 +59,13 @@ describe("getImageRect", () => {
   const container = { width: 1000, height: 800 };
   const image = { width: 2000, height: 1000 };
 
-  it("uses the phone padding by default on a phone", () => {
+  it("leaves the padding it's given (phone: 12px)", () => {
     // 390×844 phone, 3200×2400 image: 366px wide (390 − 2 × 12), at x = 12.
     const rect = getImageRect(
       { width: 390, height: 844 },
-      { width: 3200, height: 2400 }
+      { width: 3200, height: 2400 },
+      DEFAULT_VIEW,
+      fitPadding(true)
     );
     expect(rect.x).toBeCloseTo(12);
     expect(rect.width).toBeCloseTo(366);
@@ -113,36 +110,43 @@ describe("clampPan", () => {
   // So with zoom 1: panX must stay within ±952, panY within ±752.
   const container = { width: 1064, height: 864 };
   const image = { width: 2000, height: 1600 };
+  const padding = 32;
 
   it("leaves a pan inside the limits unchanged", () => {
     expect(
-      clampPan({ zoom: 1, panX: 100, panY: -50 }, container, image)
+      clampPan({ zoom: 1, panX: 100, panY: -50 }, container, image, padding)
     ).toEqual({ zoom: 1, panX: 100, panY: -50 });
   });
 
   it("stops the image 80px before leaving on the right/bottom", () => {
     expect(
-      clampPan({ zoom: 1, panX: 5000, panY: 5000 }, container, image)
+      clampPan({ zoom: 1, panX: 5000, panY: 5000 }, container, image, padding)
     ).toEqual({ zoom: 1, panX: 952, panY: 752 });
   });
 
   it("stops the image 80px before leaving on the left/top", () => {
     expect(
-      clampPan({ zoom: 1, panX: -5000, panY: -5000 }, container, image)
+      clampPan({ zoom: 1, panX: -5000, panY: -5000 }, container, image, padding)
     ).toEqual({ zoom: 1, panX: -952, panY: -752 });
   });
 
   it("accounts for zoom (bigger image, wider limits)", () => {
     // zoom 2 → drawn 2000×1600
     expect(
-      clampPan({ zoom: 2, panX: 5000, panY: 0 }, container, image).panX
+      clampPan({ zoom: 2, panX: 5000, panY: 0 }, container, image, padding).panX
     ).toBe(1452);
+  });
+
+  it("uses the fit padding it's given (12px: drawn 1040×832 at x=12)", () => {
+    expect(
+      clampPan({ zoom: 1, panX: 5000, panY: 0 }, container, image, 12).panX
+    ).toBe(972);
   });
 
   it("keeps a tiny image fully visible instead of 80px", () => {
     // zoom 0.05 → drawn 50×40, smaller than 80px
     expect(
-      clampPan({ zoom: 0.05, panX: 5000, panY: 5000 }, container, image)
+      clampPan({ zoom: 0.05, panX: 5000, panY: 5000 }, container, image, padding)
     ).toEqual({ zoom: 0.05, panX: 507, panY: 412 });
   });
 });
