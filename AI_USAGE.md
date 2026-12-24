@@ -41,7 +41,7 @@ Reading the brief and learning how the Liveblocks starter stores and shows comme
 
 ### Canvas
 - **Pan and zoom built myself, not with a library.** The graded parts (anchoring and the flip) should be small functions I wrote, tested and can explain. The cost: no free pinch-to-zoom.
-- **Zoom with buttons, mouse wheel and trackpad pinch.** On a laptop people scroll or pinch to zoom. The point under the cursor stays still, like Figma and Google Maps. Phones use the buttons.
+- **Zoom with buttons, mouse wheel, trackpad pinch, and two fingers on touch screens.** On a laptop people scroll or pinch to zoom. The point under the cursor (or between the fingers) stays still, like Figma and Google Maps.
 - **Resizing keeps your zoom and pan.** Raised by the reviewer agent. You don't lose your place, and 100% means the image fitted to the screen.
 - **At least 80px of the image always stays on screen.** You can't lose it, and there's always something to grab.
 - **A drag pans from anywhere, not only on the image.** Like Figma's hand tool and map apps; at the edge, the area around the image is often all there is to grab.

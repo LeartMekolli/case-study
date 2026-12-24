@@ -22,7 +22,7 @@ The reviewers judge decisions and explanations most, especially the hard parts: 
 
 - Multiple images, image upload, or switching images.
 - Real login or user accounts.
-- Pinch-to-zoom on touch screens (phones zoom with the buttons).
+- ~~Pinch-to-zoom on touch screens (phones zoom with the buttons).~~ Added in Task 10.
 - Movable (draggable) pins.
 - Deployment (may be added at the end if time allows).
 
@@ -85,7 +85,6 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 ## Task 2 — Pan (agreed)
 
 **What the user sees**
-- Press and drag anywhere on the canvas (mouse, finger or pen) → the image follows 1:1. Release → it stops where it is (no momentum).
 - Cursor: `grab` over the canvas, `grabbing` while dragging.
 - **Limit:** at least **80px** of the image always stays on screen on each axis; dragging further stops movement in that direction. On window resize the limit is re-applied so the image can't end up out of reach.
 - A press-and-release without movement is not a pan (task 4 turns it into a comment).
@@ -115,7 +114,7 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 - `Fit` → 100%, pan reset (image re-centred).
 - **Mouse wheel / trackpad pinch** zoom smoothly (proportional to the scroll), keeping the **point under the cursor** still. Pinching on the canvas never zooms the browser page.
 - After every zoom the 80px pan limit is re-applied.
-- Out of scope: keyboard shortcuts, pinch on phone touchscreens (phones use the buttons).
+- Out of scope: keyboard shortcuts, pinch on phone touchscreens (phones use the buttons). *(Pinch on touch screens was added in Task 10.)*
 
 **Approach** — one sensible way, building on task 2: new actions on the existing `viewReducer`, so zoom is pure and testable like pan. A library or CSS `zoom` would bypass the view state that pins (task 4) read from.
 
@@ -308,6 +307,56 @@ No Liveblocks code is changed; everything uses its public API.
 - **Each failed send gets a new `failedAt`,** so the box remounts and refills even when the same text fails twice.
 - **Offline replies** show the message as the emptied reply box's placeholder (`THREAD_COMPOSER_PLACEHOLDER` override).
 
+## Task 10 — Review fixes (agreed)
+
+**Why:** a review of the running app (desktop, tablet, phone, two users at once) found gaps a reviewer would hit quickly. Touch screens could only zoom with the buttons. On a phone the image was small (326px wide on a 390px screen). The light image had no visible edge on the light background, though a click only comments on the image. Typing right after opening a thread went nowhere. Resolved threads looked exactly like open ones. A crash in the comments layer showed plain full-screen text with no Retry. The tab said "Liveblocks". A drag on the empty background around the image moved it, which felt wrong.
+
+**What the user sees**
+- **Touch screens:** two fingers zoom around the point between them, and moving both fingers pans; the spot between the fingers stays under them. A pinch never opens a comment box or a thread, and if one finger is lifted the image stays still until both are up. No double-tap zoom.
+- **Phones (< 640px):** the fitted image has 12px padding instead of 32px (366px wide instead of 326px on a 390px phone).
+- **The image has a frame** (thin border, soft shadow), in light and dark mode.
+- **Opening a thread puts the cursor in its reply box** (as in Figma), so you can type straight away; not where it would pop up an on-screen keyboard.
+- **Resolved threads keep their pin,** faded with a small green ✓; full strength on hover or while the thread is open. Re-opening brings it back for everyone.
+- **A crash in the comments layer** shows in the top banner: "Couldn't load comments." + **Retry**. The image keeps working.
+- **Tab title:** "Image comments".
+- **Panning starts only on the image** (or a pin). A drag on the background does nothing, and the cursor there is the normal arrow. Wheel and pinch zoom from anywhere.
+- Dropped: the pin under the zoom bar (only at some window sizes), a stable demo user, a first-use hint.
+
+**Approaches**
+
+| Choice | Options | Decision |
+|---|---|---|
+| Pinch | **A. Our own, in the gesture hook, feeding our zoom maths** / B. a library (`react-zoom-pan-pinch`) | **A**: the graded hard parts stay our own, testable code (same reason as pan and zoom) |
+| Double-tap zoom | Add / **skip** | **Skip**: every tap would wait ~0.25s for a possible second tap, or the first tap opens a comment box and the second closes it |
+| Bigger image on phones | **A. Smaller padding** / B. start zoomed in | **A**: the whole image stays visible; starting zoomed in hides part of it |
+| Reply box focus | Always / **only where no on-screen keyboard pops up** | Planned as "not in the phone panel"; changed to "mouse is the main pointer" while building (below) |
+| Resolved threads | **A. Faded pin with ✓** / B. hide them (as Figma does) | **A**: there's no comment list, so a hidden pin could never be found or reopened |
+| Comments crash | **A. The existing banner** / B. its own message in the middle | **A**: one place for comment problems, with Retry; two messages can never stack |
+| Where a drag pans | Anywhere on the canvas / **only from the image** | **Only from the image**: the background isn't the image, so dragging it shouldn't move it. Zoom isn't aimed at one spot, so it works anywhere |
+
+**How**
+- **Pure functions:**
+  - `pinchStep(before, after)` (`lib/gesture.ts`) → `{ factor, center, dx, dy }`: zoom by the change in distance between the fingers, around their midpoint now, and pan by how far the midpoint moved.
+  - `"pinch"` action in `viewReducer`: applies a pinch to the view at the pinch's start (pan, then `zoomAt` around the midpoint).
+  - `getFitPadding(container)` (`lib/viewport.ts`) → 12 on phones, 32 otherwise. It's the default padding of `getFitScale` / `getImageRect`, so drawing, the pan limit and the reducer all switch together.
+  - `isPhone(width)` (`lib/breakpoint.ts`) → `width < 640`, used by the panel and the padding.
+  - `connectionMessage` gets `crashed`, the most serious state → `LOAD_FAILED` with Retry.
+  - `isOnImage(point, rect)` (`lib/anchor.ts`) → whether a point is on the drawn image (reuses `screenToImage`'s check).
+- **`useCanvasGestures`** (was `usePanDrag`) also tracks fingers on touch screens. A second finger starts a pinch (`onPinchStart`); each move reports the change since then (`onPinch`). The first finger's press is dropped, so it's never a tap. The pinch lasts until every finger is up. Mouse and pen work as before. A one-finger or mouse drag pans only if it started on the image or a pin (`canPanFrom`, which `CanvasViewport` builds from `isOnImage`); otherwise the press is dropped, so it's neither a pan nor a tap.
+- **`useViewport`:** `startPinch` remembers the current view; `pinch(step)` dispatches the `"pinch"` action with it.
+- **Pins:** `Pin` gets `autoFocus={hasMouse()}` and `data-resolved`; `PhonePin` gets `resolved` and `open` (→ `data-resolved`, `data-state`). CSS fades `[data-resolved]`, shows it at full strength on `:hover` / `[data-state="open"]`, and draws the ✓ with `::before`.
+- **`page.tsx`:** the `ErrorBoundary` shows nothing (`fallback={null}`) and its `onError` sets `crashed`, passed to `ConnectionBanner`. The old `.error` text and CSS are removed.
+- **CSS:** the frame is a `box-shadow` on the image (separate values in dark mode).
+- **Tests:** `pinchStep` (spread 2×, pinch in, both fingers together, fingers starting on one point); `"pinch"` (2× around the centre, pan at the 400% limit, ignores earlier moves); `getFitPadding` (390 / 639 → 12, 640 / 1440 → 32) and the phone rect; `isPhone`; `connectionMessage` (crash, crash wins); `isOnImage` (on the image and its edges, the background, no image yet).
+
+**Found while building (browser checks):**
+- **Pinch is measured from where it started,** not move by move. Each finger's movement arrives as its own event; at the 400% limit a zoom-in was blocked but the zoom-out after it wasn't, so the image wobbled (~24px) and moved faster than the fingers. Now the view at the pinch's start is kept, and each move is applied to it (`"pinch"` action in `viewReducer`).
+- **The gesture hook was renamed** from `usePanDrag` to `useCanvasGestures`: it now decides tap, pan or pinch.
+- **The phone breakpoint has its own file,** `lib/breakpoint.ts` (`PHONE_BREAKPOINT = 640`, `isPhone`), with no imports. The panel and the fit padding both use it, so they switch at the same width, and the geometry code (`viewport.ts`) doesn't depend on the panel code. Replaces `usesPanel` / `PANEL_BREAKPOINT` from Task 6.
+- **Resolving reaches other windows after ~5s** (Liveblocks' delivery; the pin only reads `thread.resolved`). New comments arrive faster.
+- **The reply box is focused only with a mouse.** `FloatingThread`'s own `autoFocus` puts the cursor in it, now only when a mouse is the main pointer (`hasMouse`): on tablets and phones in landscape (which use the popup) it popped up the on-screen keyboard.
+- **Phone pins are told when their thread is open** (`data-state="open"`, the attribute Liveblocks' popup sets on larger screens), so a resolved pin is at full strength while its panel is open.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
@@ -319,6 +368,7 @@ No Liveblocks code is changed; everything uses its public API.
 7. Error handling (connection, failed send, startup)
 8. Comment editing (optional), with a stable user
 9. README: setup instructions, decisions, AI usage
+10. Review fixes: pinch on touch screens, phone padding, image frame, reply focus, resolved pins, crash banner, tab title, pan only from the image
 
 Each task gets its own short plan (`docs/plans/NN-task-name.md`) right before it is built.
 
