@@ -1,31 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { NAMES } from "../../../database";
+import { userIndexFromId, userInfo } from "../../../lib/users";
 
 /**
  * Get users' info from their ID
- * For `resolveUsers` in liveblocks.config.ts
+ * For `resolveUsers` in Providers.tsx
+ *
+ * Unknown IDs → undefined in their place, which Liveblocks shows as an
+ * unknown user.
  */
-
-function getUser(userId: string) {
-  if (!userId.startsWith("user-")) {
-    return;
-  }
-
-  const userIndex = Number(userId.replace(/^\D+/g, "")) ?? 0;
-
-  return {
-    name: NAMES[userIndex],
-    avatar: `https://liveblocks.io/avatars/avatar-${userIndex}.png`,
-  };
-}
-
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const userIds = searchParams.getAll("userIds");
 
-  if (!userIds || !Array.isArray(userIds)) {
-    return new NextResponse("Missing or invalid userIds", { status: 400 });
+  if (userIds.length === 0) {
+    return new NextResponse("Missing userIds", { status: 400 });
   }
 
-  return NextResponse.json(userIds.map((userId) => getUser(userId)));
+  return NextResponse.json(
+    userIds.map((userId) => {
+      const index = userIndexFromId(userId, NAMES.length);
+      return index === null ? undefined : userInfo(index, NAMES);
+    })
+  );
 }

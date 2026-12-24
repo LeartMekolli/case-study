@@ -2,21 +2,24 @@ import { Liveblocks } from "@liveblocks/node";
 import { NAMES } from "../../../database";
 import { NextRequest, NextResponse } from "next/server";
 import { ROOM_PREFIX, roomToCreate } from "../../../lib/rooms";
-import { userIndexFrom } from "../../../lib/users";
+import { userIndexFrom, userInfo } from "../../../lib/users";
 
 /**
  * Authenticating your Liveblocks application
  * https://liveblocks.io/docs/api-reference/authentication
  */
 
-const liveblocks = new Liveblocks({
-  secret: process.env.LIVEBLOCKS_SECRET_KEY!,
-});
-
 export async function POST(request: NextRequest) {
-  if (!process.env.LIVEBLOCKS_SECRET_KEY) {
-    return new NextResponse("Missing LIVEBLOCKS_SECRET_KEY", { status: 403 });
+  // Checked before creating the client: `new Liveblocks()` throws on a
+  // missing or malformed key, which would be a 500 (retried forever by the
+  // client). A 403 makes the client stop and show "Couldn't connect".
+  const secret = process.env.LIVEBLOCKS_SECRET_KEY;
+  if (!secret?.startsWith("sk_")) {
+    return new NextResponse("Missing or invalid LIVEBLOCKS_SECRET_KEY", {
+      status: 403,
+    });
   }
+  const liveblocks = new Liveblocks({ secret });
 
   // Make sure the room exists before anyone uses it. Otherwise, on the very
   // first visit to a new room, loading its comments can reach Liveblocks
@@ -42,10 +45,7 @@ export async function POST(request: NextRequest) {
 
   // Create a session for the current user (access token auth)
   const session = liveblocks.prepareSession(`user-${userIndex}`, {
-    userInfo: {
-      name: NAMES[userIndex],
-      avatar: `https://liveblocks.io/avatars/avatar-${userIndex}.png`,
-    },
+    userInfo: userInfo(userIndex, NAMES),
   });
 
   // Use a naming pattern to allow access to rooms with a wildcard

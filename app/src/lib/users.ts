@@ -24,3 +24,21 @@ export function isUserIndex(value: unknown, count: number): value is number {
     value < count
   );
 }
+
+/**
+ * The index in a Liveblocks user id (`user-3` → 3), or null if the id isn't
+ * one of ours (another shape, or a number with no name).
+ */
+export function userIndexFromId(id: string, count: number): number | null {
+  const match = /^user-(\d+)$/.exec(id);
+  const index = match ? Number(match[1]) : null;
+  return isUserIndex(index, count) ? index : null;
+}
+
+/** A demo user's name and picture, as Liveblocks shows them. */
+export function userInfo(index: number, names: readonly string[]) {
+  return {
+    name: names[index],
+    avatar: `https://liveblocks.io/avatars/avatar-${index}.png`,
+  };
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Selection } from "../lib/selection";
+import { sameOpening, Selection } from "../lib/selection";
 import { revealOffset } from "../lib/panel";
 
 /**
@@ -26,7 +26,9 @@ export function useRevealPin(
       return;
     }
     if (!enabled || pinY === null || areaHeight === null) return;
-    if (selection === revealed.current) return; // already done
+    // Already done for this opening. Compared by what is open, not by
+    // object: sending a reply makes a new selection for the same thread.
+    if (sameOpening(selection, revealed.current)) return;
 
     revealed.current = selection;
     // Opened from the comments list: the fly-to glide already brings the

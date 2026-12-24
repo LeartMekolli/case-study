@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUserIndex, userIndexFrom } from "./users";
+import { isUserIndex, userIndexFrom, userIndexFromId, userInfo } from "./users";
 
 describe("isUserIndex", () => {
   it("accepts whole numbers from 0 to count − 1", () => {
@@ -23,5 +23,35 @@ describe("userIndexFrom", () => {
     expect(userIndexFrom({ room: "r" }, 8)).toBeNull();
     expect(userIndexFrom({ userIndex: 99 }, 8)).toBeNull();
     expect(userIndexFrom(null, 8)).toBeNull();
+  });
+});
+
+describe("userIndexFromId", () => {
+  it("reads the index from our user ids", () => {
+    expect(userIndexFromId("user-0", 8)).toBe(0);
+    expect(userIndexFromId("user-7", 8)).toBe(7);
+  });
+
+  it("is null for ids that aren't ours", () => {
+    for (const bad of [
+      "user-8",
+      "user-",
+      "user-abc",
+      "user-1.5",
+      "admin-1",
+      "",
+      "user--1",
+    ]) {
+      expect(userIndexFromId(bad, 8)).toBeNull();
+    }
+  });
+});
+
+describe("userInfo", () => {
+  it("gives the name and the matching avatar", () => {
+    expect(userInfo(1, ["Ann", "Bo"])).toEqual({
+      name: "Bo",
+      avatar: "https://liveblocks.io/avatars/avatar-1.png",
+    });
   });
 });

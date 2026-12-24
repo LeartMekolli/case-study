@@ -60,3 +60,18 @@ export function dropDeletedThread(
   }
   return selection;
 }
+
+/**
+ * Whether two selections show the same thing: the same thread, or a new
+ * comment at the same spot. A send makes a new selection object (to clear
+ * or set an error), but it's still the same opening, so e.g. the phone
+ * panel's slide (useRevealPin) doesn't run again.
+ */
+export function sameOpening(a: Selection, b: Selection): boolean {
+  if (a === null || b === null) return a === b;
+  if (a.kind === "thread" && b.kind === "thread") return a.id === b.id;
+  if (a.kind === "new" && b.kind === "new") {
+    return a.spot.x === b.spot.x && a.spot.y === b.spot.y;
+  }
+  return false;
+}

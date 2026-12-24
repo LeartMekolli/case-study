@@ -3,7 +3,7 @@ import { NAMES } from "../../../../database";
 
 /**
  * Returns a list of user IDs from a partial search input
- * For `resolveMentionSuggestions` in liveblocks.config.ts
+ * For `resolveMentionSuggestions` in Providers.tsx
  */
 
 interface User {
