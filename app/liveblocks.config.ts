@@ -1,5 +1,15 @@
 declare global {
   interface Liveblocks {
+    // Live, per-person state (gone when they leave). Both are spots on the
+    // image as fractions, like thread metadata, so they land on the same
+    // part of the image on every screen:
+    // - cursor: where their mouse is (null: off the canvas, or a phone).
+    //   May be outside 0–1 when the mouse is on the background.
+    // - writingAt: where their new-comment box is open (null: none).
+    Presence: {
+      cursor: { x: number; y: number } | null;
+      writingAt: { x: number; y: number } | null;
+    };
     // Custom user info set when authenticating with a secret key
     UserMeta: {
       id: string; // Accessible through `user.id`

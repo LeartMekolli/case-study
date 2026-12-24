@@ -4,12 +4,13 @@ import { Point } from "../lib/viewport";
 
 /**
  * Elements where a press must keep its normal behaviour (never pans or
- * taps). Includes the whole zoom bar and the phone comment panel, so a tap
- * on their labels or gaps doesn't reach the image underneath. (The panel is
+ * taps). Includes the whole zoom bar, the top bar (avatars) and the phone
+ * comment panel, so a tap on their labels or gaps doesn't reach the image
+ * underneath. (The panel is
  * portalled out of the canvas, but React events still bubble up to it.)
  */
 const INTERACTIVE =
-  "button, a, input, textarea, select, [contenteditable='true'], .lb-root, .zoom-controls, .comment-panel";
+  "button, a, input, textarea, select, [contenteditable='true'], .lb-root, .zoom-controls, .comment-panel, .top-bar";
 
 /** Comment pins: Liveblocks buttons, but a drag starting on one still pans. */
 const PIN = ".lb-comment-pin";
