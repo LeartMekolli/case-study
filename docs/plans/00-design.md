@@ -357,6 +357,51 @@ No Liveblocks code is changed; everything uses its public API.
 - **The reply box is focused only with a mouse.** `FloatingThread`'s own `autoFocus` puts the cursor in it, now only when a mouse is the main pointer (`hasMouse`): on tablets and phones in landscape (which use the popup) it popped up the on-screen keyboard.
 - **Phone pins are told when their thread is open** (`data-state="open"`, the attribute Liveblocks' popup sets on larger screens), so a resolved pin is at full strength while its panel is open.
 
+## Task 11 — Improvements (agreed)
+
+**Why:** with the core done, two gaps showed when using it with others. You can't tell who else is in the room or where they're looking, though Liveblocks is there for exactly that. And once you zoom in, comments off screen can't be found, and there's no way to point someone to one comment.
+
+**What the user sees**
+- **Who's online:** avatars of everyone in the room, top right of the canvas (up to 3, then "+N"; hover shows the name).
+- **Live cursors:** other people's mouse cursors, each with a colour and their name. A cursor stays on the same spot of the image for everyone, whatever their screen size, zoom or pan. Phones show others' cursors but don't share one (a finger has no cursor).
+- **"Writing here" pin:** while someone has a new-comment box open, others see a faded pin with their avatar at that spot. It goes when they send or cancel. Not for replies (the thread's pin is already there).
+- **Comments sidebar,** docked on the right; the canvas gets narrower (zoom and pan are kept, as on any resize). A `💬 Comments (N)` button (N = open threads) next to the avatars opens and closes it; it also has a × to close. Open at the start on screens 1024px and wider, closed on smaller ones, so the image isn't squeezed.
+  - A filter (Open / Resolved / All, Open by default) and a search box.
+  - One row per thread: author's avatar and name, when, the first comment's text (cut short), the reply count, ✓ if resolved. The open thread's row is highlighted.
+  - Empty states: "No comments yet. Click the image to add one.", "No resolved comments.", "No comments match "…"."
+  - **Phones:** the list opens in the bottom panel instead.
+- **Fly-to:** clicking a row glides the image (about 0.25s) so the pin is in the middle, keeping the current zoom, and opens the thread. On phones the list closes and the pin glides to the middle of the space above the panel, where the thread opens.
+- **Smooth zoom:** the +, − and Fit buttons glide the same way. Any drag, wheel or pinch stops a glide straight away. With "reduce motion" switched on in the system, it jumps instead.
+- **Links to a comment:** "Copy link" on each row copies the page's address with `?thread=…` ("Link copied", or "Couldn't copy the link" if the browser refuses). Opening the link opens the sidebar, flies to the comment and opens it. If the comment has been deleted: "That comment no longer exists."
+- **Errors:** the sidebar sits in the same error boundary as the comments layer, so a crash shows the existing "Couldn't load comments." banner. While connecting, the sidebar says "Loading comments…".
+
+**Approaches**
+
+| Choice | Options | Decision |
+|---|---|---|
+| How a cursor is shared | **A. As a fraction of the image, like pins** / B. in screen pixels (Liveblocks' examples) | **A**: B is wrong as soon as two people have different screens or zoom, the same problem pins solve |
+| Cursor smoothness | Liveblocks' default (presence sent every 100ms) / **every 16ms** | **16ms** (Liveblocks' advice for cursors): at 100ms cursors jump |
+| "Writing here" | New comments and replies / **new comments only** | **New only**: a reply's pin is already on screen |
+| Where the sidebar sits | **A. Docked on the right, canvas narrower** / B. floating over the image | **A**: nothing hides under it, and resizing already keeps zoom and pan. Right, like Figma's comments |
+| Fly-to zoom | Zoom in to the pin / **keep the current zoom** | **Keep**: changing zoom without being asked is disorienting |
+| How the glide is drawn | **A. Our own frame-by-frame view update, with a pure easing function** / B. a CSS transition on the image | **A**: pins are positioned from the view, so they follow every frame; with B they'd lag behind the image. Testable |
+
+**How**
+- **Pure functions (with tests):**
+  - `lib/presence.ts`: `cursorSpot(point, rect)` → where a screen point is on the image, as fractions; unlike `screenToImage`, also outside 0–1 (a cursor on the background still shows next to the image). `isCursor(value)` → whether another user's presence holds usable numbers. `cursorColor(connectionId)` → a colour from a fixed palette, the same for that user everywhere.
+  - `lib/flyTo.ts`: `viewShowing(spot, target, view, container, image)` → the view, at the same zoom, that puts `spot` at screen point `target` (canvas centre; on phones, the middle of the space above the panel), clamped like every view.
+  - `lib/animation.ts`: `easeOutCubic(t)` and `viewBetween(from, to, t)` → the view partway through a glide. Pan and zoom change together, so a button zoom keeps the centre still all the way.
+  - `lib/threadList.ts`: `filterThreads(threads, filter, query)` (filter, search, newest first), `commentText(body)` → a comment's plain text (Liveblocks' `stringifyCommentBody` is async), `threadLink(url, threadId)` → the link (keeps `exampleId`), `linkedThread(param, threadIds)` → `"none" | "found" | "missing"`.
+- **`viewReducer`** gets a `"set"` action (a whole view, clamped); **`useViewport`** gets `flyTo(spot, target)` and makes `zoomIn`, `zoomOut` and `fit` glide. A `useAnimatedView` hook runs the frames (`requestAnimationFrame`) and stops on any pan, zoom or pinch.
+- **Liveblocks:** `Presence` type `{ cursor: Spot | null; writingAt: Spot | null }` in `liveblocks.config.ts`; `initialPresence` on `RoomProvider`; `throttle={16}` on `LiveblocksProvider`.
+- **Components:** `Avatars`, `LiveCursors`, `WritingPins` (on top of the comments layer, `pointer-events: none`); `CommentsSidebar` and `ThreadRow`; the phone list reuses the bottom panel.
+- **Layout:** `CanvasViewport` gets a `sidebar` slot, drawn next to the canvas inside the same `CanvasProvider` (so it shares the selection and `flyTo`). `RoomProvider` moves up in `page.tsx` to wrap both; it doesn't wait for anything itself, so the image still draws before Liveblocks connects.
+- **Phones:** a thread opened by fly-to skips `useRevealPin`'s slide. The glide already puts the pin above the panel, and the slide (a pan) would stop the glide halfway.
+- **Checked:** `RoomProvider` doesn't suspend. In Liveblocks 3.23 it enters the room in `useState`, connects in an effect and renders its children straight away; only the hooks inside it (`useThreads`, `useOthers`…) suspend, and those stay inside `ClientSideSuspense`.
+- **Builder's call:** how pointer moves reach the cursor layer without re-rendering the canvas on every move; the sidebar's width; the palette; whether `?thread=` stays in the address after it's been opened; a second button press during a glide starts from where that glide was heading, so three quick "+" are three steps.
+
+**Not in this task:** uploading images, follow mode, cursor chat, notifications.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
@@ -369,6 +414,7 @@ No Liveblocks code is changed; everything uses its public API.
 8. Comment editing (optional), with a stable user
 9. README: setup instructions, decisions, AI usage
 10. Review fixes: pinch on touch screens, phone padding, image frame, reply focus, resolved pins, crash banner, tab title, pan only from the image
+11. Improvements: who's online, live cursors, comments sidebar with fly-to, smooth zoom, links to comments
 
 Each task gets its own short plan (`docs/plans/NN-task-name.md`) right before it is built.
 
