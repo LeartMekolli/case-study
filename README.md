@@ -37,7 +37,7 @@ cd app
 npm test
 ```
 
-These are unit tests (Vitest) for the logic in `app/src/lib/`: coordinates, zoom and pan, thread placement, selection, connection and room rules.
+These are unit tests (Vitest) for the logic in `app/src/lib/`: coordinates, zoom and pan, gestures (tap, drag, pinch), thread placement, the phone panel, selection, connection, room and user rules, live cursors, glides and fly-to, and the comments list.
 
 ## AI usage
 

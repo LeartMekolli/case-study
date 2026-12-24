@@ -62,7 +62,7 @@
   export function isValidSpot(value: unknown): value is Spot;
   ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `connection.test.ts`:
     - `"shows nothing when all is fine"`: all `false` → `null`.
     - `"says connecting when slow"`: `slow` → `{ text: CONNECTING, canRetry: false }`.
@@ -73,9 +73,9 @@
   - `anchor.test.ts`, `"accepts only spots inside the image"`:
     - `{ x: 0.5, y: 0.2 }`, `{ x: 0, y: 1 }` → `true`
     - `{ x: 1.2, y: 0.5 }`, `{ x: NaN, y: 0 }`, `{ x: "0.5", y: 0.5 }`, `{ y: 0.5 }`, `null`, `{}` → `false`
-- [ ] **Step 2: Run** `npx vitest run src/lib`. Expected: the new tests fail (the modules or exports are missing).
-- [ ] **Step 3: Implement** the functions, with one comment per rule.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: all pass (52 + 7 = 59).
+- [x] **Step 2: Run** `npx vitest run src/lib`. Expected: the new tests fail (the modules or exports are missing).
+- [x] **Step 3: Implement** the functions, with one comment per rule.
+- [x] **Step 4: Run** `npx vitest run`. Expected: all pass (52 + 7 = 59).
 
 ### Task 2: Connection banner, readiness and broken pins
 
@@ -103,8 +103,8 @@
 - Consumes: `connectionMessage`, `SLOW_MS`, `STUCK_MS`, `isValidSpot` (Task 1).
 - Produces: `CanvasState.commentsReady`.
 
-- [ ] **Step 1: Make the changes.**
-- [ ] **Step 2: Run** `npx tsc --noEmit && npx vitest run`. Expected: clean, 59 tests pass.
+- [x] **Step 1: Make the changes.**
+- [x] **Step 2: Run** `npx tsc --noEmit && npx vitest run`. Expected: clean, 59 tests pass.
 
 ### Task 3: Failed sends keep the text
 
@@ -132,9 +132,9 @@
 **Interfaces:**
 - Consumes: `canSend`, `OFFLINE_SEND`, `OFFLINE_REPLY`, `SERVER_SEND`, `isValidSpot` (Task 1); `Selection` (extended here).
 
-- [ ] **Step 1: Make the changes.**
-- [ ] **Step 2: Run** `npx tsc --noEmit && npx vitest run`. Expected: clean, 59 pass.
-- [ ] **Step 3: Browser checks** (throwaway room, Playwright at 1280×800, plus a phone run at 390×844):
+- [x] **Step 1: Make the changes.**
+- [x] **Step 2: Run** `npx tsc --noEmit && npx vitest run`. Expected: clean, 59 pass.
+- [x] **Step 3: Browser checks** (throwaway room, Playwright at 1280×800, plus a phone run at 390×844):
   1. Auth route → 403: "Connecting…" by about 3s, "Couldn't connect" with Retry by about 15s; the image pans and zooms; Retry reloads.
   2. Threads GET → 500: the same as 1.
   3. Go offline, then type and send a new comment: the box keeps the text and shows `OFFLINE_SEND`. Go online and send: the pin appears.
@@ -144,10 +144,10 @@
   7. Phone (390×844): checks 3 and 4 work in the panel.
   8. Offline reply: the send is stopped and the reply box shows `OFFLINE_REPLY`.
   9. No regressions: tasks 5–6 desktop and phone behaviour is unchanged.
-- [ ] **Step 4: Docs.**
+- [x] **Step 4: Docs.**
   - Add a `CLAUDE.md` Architecture line about error handling (banner for connection, box keeps the text, offline sends stopped before sending, Retry reloads).
   - Add browser findings to the design doc's Task 7 section.
-- [ ] **Step 5: Hand over commit commands** (docs; lib + tests; banner + readiness + pins; failed sends).
+- [x] **Step 5: Hand over commit commands** (docs; lib + tests; banner + readiness + pins; failed sends).
 
 ---
 

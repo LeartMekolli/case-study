@@ -6,6 +6,10 @@
 
 **Architecture:** A pure function `getImageRect(container, image, view)` computes where the image sits on screen: a *fit scale* (image fitted inside the container with padding) multiplied by the user's zoom, centred, then offset by the user's pan. In this task the view is always the default (`zoom 1, pan 0,0`); tasks 2–3 only change the view, and task 4 uses the same rect to place pins. Two small hooks supply the inputs: `useElementSize` (container size, live on resize) and `useImage` (load status + natural size + retry). `ImageCanvas` renders it, **outside** Liveblocks' loading/error wrapper, so a connection problem never hides the image.
 
+> **Changed while building:**
+> - The image lives in `app/src/assets/canvas-image.png` and is imported (`CANVAS_IMAGE` in `config.ts`, with `src` and `size`), not loaded from `app/public/` by URL. Next.js reads its width and height at build time, so the layout doesn't wait for the download.
+> - So `useImage` doesn't preload the image or read its natural size. It tracks the `<img>` element's own `onLoad` / `onError` and returns `{ status, url, onLoad, onError, retry }` (`ImageState` is its return type). Retry still adds `?retry=n` to the URL.
+
 **Tech Stack:** Next.js 16, React 19, TypeScript (strict), Vitest (new, unit tests for pure logic).
 
 **Spec:** `docs/plans/00-design.md` (section "Task 1 — Image on the canvas").
@@ -39,12 +43,12 @@
 
 **Files:** none changed — commits the scaffold and docs as they are, so later diffs show only our changes.
 
-- [ ] **Step 1: Check nothing secret or generated is staged**
+- [x] **Step 1: Check nothing secret or generated is staged**
 
 Run (repo root): `git add .gitignore CLAUDE.md docs app && git status --short | grep -E '\.env|node_modules|\.next'`
 Expected: only `app/.env.example` appears. If `.env`, `.env.local`, `node_modules`, or `.next` appear, unstage and fix `.gitignore` before continuing.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git commit -m "chore: add Liveblocks canvas comments starter, design doc and CLAUDE.md"
@@ -71,11 +75,11 @@ git commit -m "chore: add Liveblocks canvas comments starter, design doc and CLA
   export function getImageRect(container: Size, image: Size, view?: View, padding?: number): Rect;
   ```
 
-- [ ] **Step 1: Install Vitest and add the script**
+- [x] **Step 1: Install Vitest and add the script**
 
 Run: `npm install -D vitest` then add `"test": "vitest run"` to `scripts` in `app/package.json`.
 
-- [ ] **Step 2: Write the failing tests** in `app/src/lib/viewport.test.ts`
+- [x] **Step 2: Write the failing tests** in `app/src/lib/viewport.test.ts`
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -123,21 +127,21 @@ describe("getImageRect", () => {
 });
 ```
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `npm test`
 Expected: FAIL — cannot resolve `./viewport`.
 
-- [ ] **Step 4: Implement `app/src/lib/viewport.ts`**
+- [x] **Step 4: Implement `app/src/lib/viewport.ts`**
 
 `getFitScale`: available space is `container − 2 × padding` on each axis; return `min(availableW / imageW, availableH / imageH)`, or `0` if any image dimension or available dimension is ≤ 0. `getImageRect`: `scale = getFitScale(...) × view.zoom`; `width/height = image × scale`; `x = (container.width − width) / 2 + view.panX`, `y` likewise. Defaults: `view = DEFAULT_VIEW`, `padding = FIT_PADDING`. Short comment above each function explaining the "100% = fitted" rule.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `npm test` → Expected: all 10 tests PASS.
 Run: `npx tsc --noEmit` → Expected: no errors.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add app/package.json app/package-lock.json app/src/lib
@@ -174,15 +178,15 @@ git commit -m "feat: add image fit/placement maths with Vitest tests"
   export function ImageCanvas(props: { src: string }): JSX.Element;
   ```
 
-- [ ] **Step 1: Create `config.ts` and `useElementSize`**
+- [x] **Step 1: Create `config.ts` and `useElementSize`**
 
 `useElementSize` uses a ref callback + `ResizeObserver` (read `contentRect` width/height), disconnects on unmount / element change.
 
-- [ ] **Step 2: Create `useImage`**
+- [x] **Step 2: Create `useImage`**
 
 Preloads with `new Image()` inside `useEffect`, attaching `onload`/`onerror` **before** setting `src` (so cached images still fire). On load: if `naturalWidth` or `naturalHeight` is 0 → `error`, else `loaded` with the natural size. A local `cancelled` flag set in the effect cleanup makes a load that finishes after retry/unmount do nothing. `retry()` increments an attempt counter; attempt > 0 requests `${src}?retry=${attempt}` so the browser doesn't reuse the failed response; state goes back to `loading`.
 
-- [ ] **Step 3: Create `ImageCanvas`**
+- [x] **Step 3: Create `ImageCanvas`**
 
 Full-size container (`className="image-canvas"`) measured by `useElementSize`. Renders:
 - `loading` → centred text `Loading image…`
@@ -191,15 +195,15 @@ Full-size container (`className="image-canvas"`) measured by `useElementSize`. R
 
 CSS in `globals.css`: `.image-canvas { position: absolute; inset: 0; overflow: hidden; }`, `.image-canvas img { position: absolute; top: 0; left: 0; user-select: none; }`, a centred `.image-canvas-message` (with readable button styling matching the white-control look). Make the page itself full-height with `100dvh` so phone browser bars don't cut it off.
 
-- [ ] **Step 4: Wire into `page.tsx`**
+- [x] **Step 4: Wire into `page.tsx`**
 
 Wrap the page in a full-screen `position: relative` container. Render `<ImageCanvas src={CANVAS_IMAGE_SRC} />` first, then the existing `RoomProvider` → `ErrorBoundary` → `ClientSideSuspense` → `CommentsCanvas` unchanged, so comments stack on top and only they wait for Liveblocks.
 
-- [ ] **Step 5: Type-check and tests**
+- [x] **Step 5: Type-check and tests**
 
 Run: `npx tsc --noEmit` → no errors. Run: `npm test` → all tests still pass.
 
-- [ ] **Step 6: Manual verification** (`npm run dev`, open http://localhost:3000)
+- [x] **Step 6: Manual verification** (`npm run dev`, open http://localhost:3000)
 
 1. Image appears fitted and centred with space around it.
 2. Resize the window narrow/wide/short → image stays fitted and centred.
@@ -208,13 +212,10 @@ Run: `npx tsc --noEmit` → no errors. Run: `npm test` → all tests still pass.
 5. Starter comments still work on top (`+` → place → comment).
 6. *(User, optional)* Temporarily blank the key in `.env.local` and restart → Liveblocks error text appears but the image is still visible. Restore the key.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/src
 git commit -m "feat: show fitted image on the canvas with load error and retry"
 ```
 
----
-
-**After this plan:** log notable AI corrections in `.context/ai-log.md`; tick task 1 done in `docs/plans/00-design.md` only if the user wants status tracked there.

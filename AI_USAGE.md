@@ -15,7 +15,7 @@ Reading the brief and learning how the Liveblocks starter stores and shows comme
 ### Cursor
 - **AI:** gave the whole canvas the open-hand "drag" cursor, image included.
 - **The catch:** I noticed it was still there after a click on the image started adding comments, so the image looked like it could only be dragged.
-- **Fix:** the image shows a pin-shaped comment cursor; only the area around it shows the hand.
+- **Fix:** the image shows a pin-shaped comment cursor, the area around it the normal arrow (nothing happens there), and the closed hand shows while dragging.
 
 ### Offline comments
 - **AI:** planned to catch failed sends with Liveblocks' error listener and bring the text back.
@@ -37,20 +37,34 @@ Reading the brief and learning how the Liveblocks starter stores and shows comme
 - **The catch:** I asked where movable pins came from, since the brief only says comments keep their position. The brief never asks for them: they were a demo feature of the starter, built with a separate library (`@dnd-kit`).
 - **Fix:** removed pin dragging and the library. A drag always pans, even one that starts on a pin.
 
+### One window, two people
+- **AI:** built the live cursors and avatars on the starter's sign-in route, which picks a random demo user.
+- **The catch:** in one window, the cursor and avatar showed one name and the comments another. Liveblocks asks for a sign-in twice when the page loads (the live connection and the comments), and each request got a new random user.
+- **Fix:** each tab picks its user once, keeps it in `sessionStorage` and sends it with every sign-in. This also makes editing work, because Liveblocks only lets you edit comments you wrote.
+
+### Phone mode on a narrow laptop
+- **AI:** decided "phone" (bottom panel, smaller padding) from the canvas's width.
+- **The catch:** on a 900px laptop window, opening the sidebar leaves the canvas 580px wide, under the 640px phone limit, so threads would have switched to the bottom panel.
+- **Fix:** "phone" is decided by the window's width, so opening the sidebar never changes how threads open.
+
 ## Decisions the AI raised that I made
 
 ### Canvas
-- **Pan and zoom built myself, not with a library.** The graded parts (anchoring and the flip) should be small functions I wrote, tested and can explain. The cost: no free pinch-to-zoom.
+- **Pan and zoom built myself, not with a library.** The graded parts (anchoring and the flip) should be small functions I wrote, tested and can explain.
 - **Zoom with buttons, mouse wheel, trackpad pinch, and two fingers on touch screens.** On a laptop people scroll or pinch to zoom. The point under the cursor (or between the fingers) stays still, like Figma and Google Maps.
 - **Resizing keeps your zoom and pan.** Raised by the reviewer agent. You don't lose your place, and 100% means the image fitted to the screen.
 - **At least 80px of the image always stays on screen.** You can't lose it, and there's always something to grab.
-- **A drag pans from anywhere, not only on the image.** Like Figma's hand tool and map apps; at the edge, the area around the image is often all there is to grab.
+- **A drag pans only from the image (or a pin).** The background isn't the image, so dragging it shouldn't move it; a drag there does nothing. Zoom isn't aimed at one spot, so the wheel and a pinch work anywhere on the canvas.
 
 ### Comments
 - **Click anywhere on the image to comment, no "+" button.** The reference images still show the starter's button, but the brief says click. A click while something is open only closes it, so you don't add comments by accident.
 - **Pins placed by our own conversion functions, not CSS percentages.** The flip and the phone panel need the pin's pixel position, and one round-trip test proves a pin lands where you clicked.
 - **A new Liveblocks room.** The starter's comments were saved as screen pixels and would land in the wrong places.
 - **Open threads stay open while you pan and zoom.** Liveblocks closes them on any press, which would throw away a half-typed comment. Only a tap or Esc closes them.
+
+### Working together
+- **Live cursors shared as fractions of the image, like pins.** Liveblocks' examples share screen pixels, which put a cursor on the wrong spot as soon as two people have different screens or zoom.
+- **A comments sidebar docked on the right, not floating over the image.** Nothing hides under it, and resizing already keeps your zoom and pan. Clicking a comment glides to it at the current zoom, since changing the zoom without being asked is disorienting.
 
 ### Phones
 - **A bottom panel instead of the popup.** The popup opened partly off-screen. The image slides up so the pin stays visible, and a ✕ closes it, since phones have no Esc key. It's how Figma does it on mobile.

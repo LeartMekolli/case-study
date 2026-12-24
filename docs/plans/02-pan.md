@@ -6,6 +6,8 @@
 
 **Architecture:** View state moves up into a new parent, `CanvasViewport`, which owns the container size, the view (`useViewport` → `useReducer` over `{ zoom, panX, panY }`) and the image rect, and passes the rect down to `ImageCanvas`. Drags are caught on `CanvasViewport`'s root (so drags over the comments layer count too) by a `usePanDrag` hook using pointer events. The 80px limit is a pure `clampPan` function; the reducer is pure too, so both are unit tested.
 
+> **Changed later:** Task 10 made a drag pan only when it starts on the image (or a pin); a drag on the background does nothing, and the background shows the normal arrow instead of the open hand. `usePanDrag` became `useCanvasGestures`.
+
 **Tech Stack:** React 19 (`useReducer`, pointer events, pointer capture), TypeScript strict, Vitest.
 
 **Spec:** `docs/plans/00-design.md` (section "Task 2 — Pan").
@@ -53,9 +55,9 @@
   ```
   `image` is always the image's **natural** size (as in `getImageRect`); the drawn size is derived inside.
 
-- [ ] **Step 0: PAUSE — agree with the user how many tests to write.** Proposed set below (8). Explain each in plain terms; adjust the list to what they choose.
+- [x] **Step 0: PAUSE — agree with the user how many tests to write.** Proposed set below (8). Explain each in plain terms; adjust the list to what they choose.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Shared numbers (default padding 32): container `1064×864`, image `2000×1600` → fitted to `1000×800`, centred at `x=32, y=32`. So with zoom 1, `panX` must stay within `±952` and `panY` within `±752`.
 
@@ -105,15 +107,15 @@ describe("viewReducer", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail** — `npm test` → FAIL (`clampPan` / `./viewReducer` not found).
+- [x] **Step 2: Run tests to verify they fail** — `npm test` → FAIL (`clampPan` / `./viewReducer` not found).
 
-- [ ] **Step 3: Implement `clampPan`** in `viewport.ts`.
+- [x] **Step 3: Implement `clampPan`** in `viewport.ts`.
 
 Get the drawn rect at pan 0 (`getImageRect(container, image, { ...view, panX: 0, panY: 0 })` → base `x, y, width, height`). Per axis, the visible minimum is `m = min(minVisible, drawnSize)`. Allowed image left edge: from `m − width` to `container.width − m`; convert to pan by subtracting the base `x`, then clamp `view.panX` into that range. Same for y. Zoom is returned unchanged.
 
-- [ ] **Step 4: Implement `viewReducer`** in `viewReducer.ts`: `panBy` → `clampPan({ ...view, panX: view.panX + dx, panY: view.panY + dy }, ...)`; `clamp` → `clampPan(view, ...)`.
+- [x] **Step 4: Implement `viewReducer`** in `viewReducer.ts`: `panBy` → `clampPan({ ...view, panX: view.panX + dx, panY: view.panY + dy }, ...)`; `clamp` → `clampPan(view, ...)`.
 
-- [ ] **Step 5: Run tests** — `npm test` → all pass (10 existing + new). `npx tsc --noEmit` → no errors.
+- [x] **Step 5: Run tests** — `npm test` → all pass (10 existing + new). `npx tsc --noEmit` → no errors.
 
 ---
 
@@ -149,25 +151,25 @@ Get the drawn rect at pan 0 (`getImageRect(container, image, { ...view, panX: 0,
   export function ImageCanvas(props: { src: string; rect: Rect | null }): JSX.Element;
   ```
 
-- [ ] **Step 1: `useViewport`** — `useReducer(viewReducer, DEFAULT_VIEW)`. `panBy` dispatches `panBy` (no-op while `container` is null). A `useEffect` on `container` dispatches `clamp`.
+- [x] **Step 1: `useViewport`** — `useReducer(viewReducer, DEFAULT_VIEW)`. `panBy` dispatches `panBy` (no-op while `container` is null). A `useEffect` on `container` dispatches `clamp`.
 
-- [ ] **Step 2: `usePanDrag`**
+- [x] **Step 2: `usePanDrag`**
   - `onPointerDown`: ignore if `!e.isPrimary`, if `e.button !== 0`, or if the target is interactive — `(e.target as Element).closest("button, a, input, textarea, select, [contenteditable='true'], .lb-root")` (`.lb-root` = every Liveblocks UI component, incl. pins and composer). Otherwise remember `pointerId` and last `clientX/Y` in a ref. **Don't capture yet.**
   - `onPointerMove`: only for the remembered `pointerId`. Compute `dx/dy` from the last position; if non-zero and not yet dragging → `setPointerCapture(pointerId)`, `isDragging = true`. Call `onPan(dx, dy)`, update last position.
   - `onPointerUp` / `onPointerCancel` (same `pointerId`): release capture if held, clear the ref, `isDragging = false`.
   - Comment at the top: why capture is delayed (a press without movement must stay a normal click for buttons, the composer and, in task 4, click-to-comment).
 
-- [ ] **Step 3: `CanvasViewport`** — root `<div className="canvas-viewport" data-dragging={isDragging || undefined} ref={containerRef} {...handlers}>`; owns `useElementSize`, `useViewport(containerSize, image.size)`, `usePanDrag(panBy)`; computes `rect = containerSize ? getImageRect(containerSize, image.size, view) : null`; renders `<ImageCanvas src={image.src} rect={rect} />` then `children`.
+- [x] **Step 3: `CanvasViewport`** — root `<div className="canvas-viewport" data-dragging={isDragging || undefined} ref={containerRef} {...handlers}>`; owns `useElementSize`, `useViewport(containerSize, image.size)`, `usePanDrag(panBy)`; computes `rect = containerSize ? getImageRect(containerSize, image.size, view) : null`; renders `<ImageCanvas src={image.src} rect={rect} />` then `children`.
 
-- [ ] **Step 4: `ImageCanvas`** — drop `useElementSize` and the `size` prop; take `rect: Rect | null`; render `PlacedImage` when `rect` is non-null and status isn't `error`. Everything else (loading/error/Retry, `useImage`) unchanged.
+- [x] **Step 4: `ImageCanvas`** — drop `useElementSize` and the `size` prop; take `rect: Rect | null`; render `PlacedImage` when `rect` is non-null and status isn't `error`. Everything else (loading/error/Retry, `useImage`) unchanged.
 
-- [ ] **Step 5: `page.tsx`** — replace `<div className="app">` + `<ImageCanvas …/>` with `<CanvasViewport image={CANVAS_IMAGE}>` wrapping the existing `RoomProvider` block. Keep the two explanatory comments (image outside the room; comments layer on top).
+- [x] **Step 5: `page.tsx`** — replace `<div className="app">` + `<ImageCanvas …/>` with `<CanvasViewport image={CANVAS_IMAGE}>` wrapping the existing `RoomProvider` block. Keep the two explanatory comments (image outside the room; comments layer on top).
 
-- [ ] **Step 6: CSS** — rename `.app` → `.canvas-viewport` (same rules) and add `cursor: grab; touch-action: none;`, plus `.canvas-viewport[data-dragging] { cursor: grabbing; }`.
+- [x] **Step 6: CSS** — rename `.app` → `.canvas-viewport` (same rules) and add `cursor: grab; touch-action: none;`, plus `.canvas-viewport[data-dragging] { cursor: grabbing; }`.
 
-- [ ] **Step 7: Type-check and tests** — `npx tsc --noEmit` → no errors; `npm test` → all pass.
+- [x] **Step 7: Type-check and tests** — `npx tsc --noEmit` → no errors; `npm test` → all pass.
 
-- [ ] **Step 8: Manual verification** (user; `npm run dev`)
+- [x] **Step 8: Manual verification** (user; `npm run dev`)
   1. Drag the image with the mouse → follows 1:1; release → stays. Cursor is an open hand, closed while dragging.
   2. Drag far in each direction → stops with ~80px of image showing; dragging back responds immediately.
   3. Pan to an edge, then make the window smaller → image is pulled back into reach.
@@ -176,6 +178,3 @@ Get the drawn rect at pan 0 (`getImageRect(container, image, { ...view, panX: 0,
   6. DevTools phone mode: one-finger drag pans; the page doesn't scroll or zoom.
   7. Loading/error/Retry still work (block the image request in DevTools → Network).
 
----
-
-**After this plan:** update `.context/progress.md` (task 2 done, uncommitted; suggested commit split).

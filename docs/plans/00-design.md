@@ -1,6 +1,6 @@
 # Image Commenting App — Design
 
-Status: big-picture decisions agreed; details marked **Open** are decided in each task's own brainstorm.
+Status: all tasks agreed and built. Each task's section records what was decided, and "Found while building" records what changed on the way.
 
 ## Intent
 
@@ -16,7 +16,7 @@ The reviewers judge decisions and explanations most, especially the hard parts: 
 - Comment threads open inwards when the pin is close to an edge of the image, so they stay over the image.
 - Works on phones and desktops (responsive).
 - Visible, helpful behaviour when things go wrong: lost connection, empty comment, image that won't load.
-- Optional, planned: editing existing comments.
+- Optional: editing your own comments (Task 8).
 
 ## Non-goals
 
@@ -65,14 +65,14 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 2. **Pin positions are stored relative to the image**, not the screen. Screen position is computed on every render from the stored image position plus the current pan and zoom. Format: 0–1 fractions of the image (decided in task 4).
 3. **Clicking the image adds a comment.** No `+` button or comment mode. A drag pans; a click (pointer moved less than a few pixels) opens the comment box. If a thread or comment box is already open, a click only closes it. The starter's `+` button and placing mode are removed.
 4. **Pin dragging is removed** (not in the brief; conflicts with panning). `@dnd-kit` goes away.
-5. **Threads open inwards from any nearby edge of the image**: near the right edge → open to the left; near the bottom → grow upwards; and so on. Implemented by our own pure function choosing `FloatingThread`'s `side` and `align`. (Exact rule and thresholds — **Open, task 5**.)
-6. **Phones show threads in a bottom panel** that slides up, keeping the pin visible above it (as Figma's mobile app does). Larger screens use the popup beside the pin. Breakpoint around 640px (**Open, task 6** to confirm).
+5. **Threads open inwards from any nearby edge of the image**: near the right edge → open to the left; near the bottom → grow upwards; and so on. Implemented by our own pure function choosing `FloatingThread`'s `side` and `align`. (Exact rule and thresholds: decided in Task 5.)
+6. **Phones show threads in a bottom panel** that slides up, keeping the pin visible above it (as Figma's mobile app does). Larger screens use the popup beside the pin. Breakpoint 640px (confirmed in Task 6).
 7. **New Liveblocks room name** (keeping the `liveblocks:examples:` prefix so the auth route still allows it), so old screen-pixel comments don't load.
-8. **Tests:** unit tests for the pure logic (coordinate conversion, zoom/pan maths, edge rule, comment validation). Tool: Vitest (**Open, first task with logic**).
+8. **Tests:** unit tests for the pure logic (coordinate conversion, zoom/pan maths, edge rule, comment validation). Tool: Vitest (added in Task 1).
 
 ## Task 1 — Image on the canvas (agreed)
 
-- One fixed image in `app/public/` (chosen by the user).
+- One fixed image, `app/src/assets/canvas-image.png` (chosen by the user).
 - Shown fitted to the screen and centred with a margin, on desktop and phone.
 - **Window resize keeps the user's view** (decided): the "fit" size is a base scale computed from the window size; the user's zoom multiplies it and their pan is kept. Resizing only recomputes the fit — it never resets zoom or pan. **100% zoom = image fitted to the screen**, and the Fit button returns there. Task 1 builds the fit; tasks 2–3 add pan and zoom on top of it.
 - If it fails to load: a clear message ("Couldn't load the image") with a **Retry** button.
@@ -85,7 +85,7 @@ Why A: the brief grades the hard parts and requires explaining them live; time i
 ## Task 2 — Pan (agreed)
 
 **What the user sees**
-- Cursor: `grab` over the canvas, `grabbing` while dragging.
+- Cursor: `grabbing` while dragging. *(Task 4 added a comment cursor over the image; Task 10 made the background the normal arrow, since a drag there no longer pans.)*
 - **Limit:** at least **80px** of the image always stays on screen on each axis; dragging further stops movement in that direction. On window resize the limit is re-applied so the image can't end up out of reach.
 - A press-and-release without movement is not a pan (task 4 turns it into a comment).
 - On touch screens, the canvas has `touch-action: none` so a finger drag pans the image instead of scrolling/zooming the page.
@@ -270,7 +270,7 @@ Edges are the **image's** edges, so threads open over the image. When zoomed in,
 - **Taps open the comment box only once it can be typed in** (fixes F).
 - **Pins with broken metadata** (missing / non-numeric / outside 0–1 `x`, `y`) are skipped, not drawn in a wrong place.
 - **Closing the tab with a send still pending** → the browser's "Leave site?" warning (Liveblocks' `preventUnsavedChanges`).
-- **Known limitation (accepted, noted in private todos):** a reply inside an existing thread sent while offline is stopped with a message, but its text can't be put back (Liveblocks' thread reply box has no `defaultValue`). A send that fails mid-flight (connection drops during the request) is still silent apart from the banner.
+- **Known limitation (accepted):** a reply inside an existing thread sent while offline is stopped with a message, but its text can't be put back (Liveblocks' thread reply box has no `defaultValue`). A send that fails mid-flight (connection drops during the request) is still silent apart from the banner.
 
 **Approaches**
 
@@ -285,15 +285,15 @@ No Liveblocks code is changed; everything uses its public API.
 **How**
 - **Pure functions** (`lib/connection.ts`, `lib/selection.ts`, `lib/anchor.ts` — builder's call on exact files):
   - `connectionMessage({ status, lost, failed, slow })` → `{ text, canRetry } | null`.
-  - `canSend(status)` → `true` only when `"connected"`.
+  - `canSend(status, browserOnline)` → `true` only when `"connected"` and `navigator.onLine` (see "Found while building").
   - `isValidSpot(metadata)` → `x`, `y` are finite numbers in 0–1.
-- **`ConnectionBanner`** (new): rendered inside `RoomProvider` but **outside** `ClientSideSuspense`/`ErrorBoundary`, so it shows while comments are stuck loading. Uses `useStatus`, `useLostConnectionListener` ("lost"/"restored"/"failed"), `useErrorListener` (`ROOM_CONNECTION_ERROR` → failed), and a timer for "slow" (comments not ready after ~3s). Retry → `room.reconnect()` (from `useRoom()`). Fixed at the top, centred, above the canvas; doesn't block pan/zoom.
+- **`ConnectionBanner`** (new): rendered inside `RoomProvider` but **outside** `ClientSideSuspense`/`ErrorBoundary`, so it shows while comments are stuck loading. Uses `useStatus`, `useLostConnectionListener` ("lost"/"restored"/"failed"), `useErrorListener` (`ROOM_CONNECTION_ERROR` → failed), and a timer for "slow" (comments not ready after 3s, `SLOW_MS`); still not ready after 15s (`STUCK_MS`) counts as failed, with Retry. Retry reloads the page (see "Found while building"). Fixed at the top, centred, above the canvas; doesn't block pan/zoom.
 - **Failed drafts:** the `"new"` selection gains optional `draft?: CommentBody` and `error?: string`.
   - Offline: `onComposerSubmit` checks `canSend(status)`; if not, `event.preventDefault()` and `select({ kind: "new", spot, draft: comment.body, error })`. (Liveblocks empties the box after any submit, so the box is refilled from `draft`.)
   - Server error: `useErrorListener` on `CREATE_THREAD_ERROR` → `select({ kind: "new", spot: error.context.metadata, draft: body, error })` (spot validated with `isValidSpot`).
   - `NewCommentPin` (popup) and `CommentPanel` (phone) pass `defaultValue={draft}` and show `error` under the box; the box remounts when the draft changes (a `key`).
   - Replies (`Thread`'s `onComposerSubmit`): offline → `preventDefault` + show the error message (text not restorable).
-- **F:** the readiness guard (`setCommentsReady`) also waits until commenting is allowed. *Builder's call:* confirm which signal Liveblocks' composer uses and gate on the public equivalent (`useSelf(me => me.canComment)`), checked in a brand-new room.
+- **F:** the sign-in route creates the room before signing in (`getOrCreateRoom`), so Liveblocks' permission check never runs against a room that doesn't exist yet. *(Planned as waiting for `useSelf(me => me.canComment)`, which didn't help; see "Found while building".)*
 - **Invalid pins:** `CommentsCanvas` filters threads with `isValidSpot(thread.metadata)`.
 - **`preventUnsavedChanges`** on `LiveblocksProvider`.
 - **Tests:** `connectionMessage` (each state, priority: failed > lost > slow > none), `canSend`, `isValidSpot` (valid, missing, NaN, out of range).
@@ -306,6 +306,40 @@ No Liveblocks code is changed; everything uses its public API.
 - **The message under the box** is passed as `data-error` on Liveblocks' `<form>` and shown with CSS `::after` (Liveblocks has no slot there). Liveblocks' popup styles make `::after` absolute, so it's reset to `position: static`.
 - **Each failed send gets a new `failedAt`,** so the box remounts and refills even when the same text fails twice.
 - **Offline replies** show the message as the emptied reply box's placeholder (`THREAD_COMPOSER_PLACEHOLDER` override).
+
+## Task 8 — Comment editing (agreed)
+
+**Why:** editing existing comments is the brief's second optional feature.
+
+**What the user sees**
+- Your own comments have a ⋯ menu with **Edit** and **Delete**, in the popup and in the phone panel. An edited comment says "(edited)".
+- Other people's comments have no Edit or Delete; you can still reply and react.
+- Edits reach other windows live, like new comments.
+
+**Approaches**
+
+| Choice | Options | Decision |
+|---|---|---|
+| The editor | **A. Liveblocks' own** (the `Thread` already has it) / B. our own edit box | **A**: it works the same as sending a comment, with nothing new to build or test |
+| Who counts as "you" | A user picker / **one user per tab** | **One user per tab** (built in Task 11): a picker adds a screen before the image, for a demo with no real login |
+
+**How**
+- No code of our own. Liveblocks shows Edit and Delete only on comments whose author is the signed-in user (`comment.userId === currentUserId` in its `Comment`).
+- So editing depends on the user staying the same. The starter's sign-in route picked a random user on every token request, so a reload (or even the same page) could sign you in as someone else, and your comments stopped being yours.
+
+**Found while building:** the stable user was built in Task 11 ("One window was two people"): each tab picks its user once and keeps it in `sessionStorage`. Your comments stay editable after a reload of that tab; a new tab is a new person.
+
+## Task 9 — README (agreed)
+
+**Why:** the brief asks for setup instructions that work in a few minutes, and an "AI usage" section.
+
+**What the reader sees** (root `README.md`, above the brief)
+- **Setup:** Node version, the Liveblocks secret key in `app/.env.local` (from `.env.example`, never committed), `npm install` and `npm run dev`. The room is created on first sign-in, so there's nothing to set up in the dashboard.
+- **Try it with someone else:** a second window, and `?exampleId=` for a new, empty room.
+- **Tests:** `npm test`, and what they cover.
+- **AI usage:** the tools, what they were used for, and three short examples of where the AI was wrong. The full list, with the decisions, is in `AI_USAGE.md`.
+
+**How:** plain Markdown, no code. The brief stays in the README below the new sections.
 
 ## Task 10 — Review fixes (agreed)
 
@@ -320,7 +354,7 @@ No Liveblocks code is changed; everything uses its public API.
 - **A crash in the comments layer** shows in the top banner: "Couldn't load comments." + **Retry**. The image keeps working.
 - **Tab title:** "Image comments".
 - **Panning starts only on the image** (or a pin). A drag on the background does nothing, and the cursor there is the normal arrow. Wheel and pinch zoom from anywhere.
-- Dropped: the pin under the zoom bar (only at some window sizes), a stable demo user, a first-use hint.
+- Dropped: the pin under the zoom bar (only at some window sizes), a first-use hint. *(A stable demo user was dropped here too, then added in Task 11: one user per tab.)*
 
 **Approaches**
 
@@ -330,7 +364,7 @@ No Liveblocks code is changed; everything uses its public API.
 | Double-tap zoom | Add / **skip** | **Skip**: every tap would wait ~0.25s for a possible second tap, or the first tap opens a comment box and the second closes it |
 | Bigger image on phones | **A. Smaller padding** / B. start zoomed in | **A**: the whole image stays visible; starting zoomed in hides part of it |
 | Reply box focus | Always / **only where no on-screen keyboard pops up** | Planned as "not in the phone panel"; changed to "mouse is the main pointer" while building (below) |
-| Resolved threads | **A. Faded pin with ✓** / B. hide them (as Figma does) | **A**: there's no comment list, so a hidden pin could never be found or reopened |
+| Resolved threads | **A. Faded pin with ✓** / B. hide them (as Figma does) | **A**: you still see what was discussed where on the image (at the time there was no comment list either; Task 11 added one, with resolved threads under Resolved) |
 | Comments crash | **A. The existing banner** / B. its own message in the middle | **A**: one place for comment problems, with Retry; two messages can never stack |
 | Where a drag pans | Anywhere on the canvas / **only from the image** | **Only from the image**: the background isn't the image, so dragging it shouldn't move it. Zoom isn't aimed at one spot, so it works anywhere |
 
@@ -365,7 +399,7 @@ No Liveblocks code is changed; everything uses its public API.
 - **Who's online:** avatars of everyone in the room, top right of the canvas (up to 3, then "+N"; hover shows the name).
 - **Live cursors:** other people's mouse cursors, each with a colour and their name. A cursor stays on the same spot of the image for everyone, whatever their screen size, zoom or pan. Phones show others' cursors but don't share one (a finger has no cursor).
 - **"Writing here" pin:** while someone has a new-comment box open, others see a faded pin with their avatar at that spot. It goes when they send or cancel. Not for replies (the thread's pin is already there).
-- **Comments sidebar,** docked on the right; the canvas gets narrower (zoom and pan are kept, as on any resize). A `💬 Comments (N)` button (N = open threads) next to the avatars opens and closes it; it also has a × to close. Open at the start on screens 1024px and wider, closed on smaller ones, so the image isn't squeezed.
+- **Comments sidebar,** docked on the right; the canvas gets narrower (zoom and pan are kept, as on any resize). A `Comments (N)` button (N = open threads) next to the avatars opens and closes it; it also has a × to close. Open at the start on screens 1024px and wider, closed on smaller ones, so the image isn't squeezed.
   - A filter (Open / Resolved / All, Open by default) and a search box.
   - One row per thread: author's avatar and name, when, the first comment's text (cut short), the reply count, ✓ if resolved. The open thread's row is highlighted.
   - Empty states: "No comments yet. Click the image to add one.", "No resolved comments.", "No comments match "…"."
@@ -388,10 +422,10 @@ No Liveblocks code is changed; everything uses its public API.
 
 **How**
 - **Pure functions (with tests):**
-  - `lib/presence.ts`: `cursorSpot(point, rect)` → where a screen point is on the image, as fractions; unlike `screenToImage`, also outside 0–1 (a cursor on the background still shows next to the image). `isCursor(value)` → whether another user's presence holds usable numbers. `cursorColor(connectionId)` → a colour from a fixed palette, the same for that user everywhere.
+  - `lib/presence.ts`: `cursorSpot(point, rect)` → where a screen point is on the image, as fractions; unlike `screenToImage`, also outside 0–1 (a cursor on the background still shows next to the image). `isSharedSpot(value)` → whether another user's presence holds usable numbers (finite, and no more than 10 image sizes away). `cursorColor(connectionId)` → a colour from a fixed palette, the same for that user everywhere.
   - `lib/flyTo.ts`: `viewShowing(spot, target, view, container, image)` → the view, at the same zoom, that puts `spot` at screen point `target` (canvas centre; on phones, the middle of the space above the panel), clamped like every view.
   - `lib/animation.ts`: `easeOutCubic(t)` and `viewBetween(from, to, t)` → the view partway through a glide. Pan and zoom change together, so a button zoom keeps the centre still all the way.
-  - `lib/threadList.ts`: `filterThreads(threads, filter, query)` (filter, search, newest first), `commentText(body)` → a comment's plain text (Liveblocks' `stringifyCommentBody` is async), `threadLink(url, threadId)` → the link (keeps `exampleId`), `linkedThread(param, threadIds)` → `"none" | "found" | "missing"`.
+  - `lib/threadList.ts`: `filterThreads(threads, filter, query)` (filter, search, newest first), `commentText(body)` → a comment's plain text (Liveblocks' `stringifyCommentBody` is async), `threadLink(url, threadId)` → the link (keeps `exampleId`), `filterForLink(filter, resolved)` → the filter that shows a linked thread's row.
 - **`viewReducer`** gets a `"set"` action (a whole view, clamped); **`useViewport`** gets `flyTo(spot, target)` and makes `zoomIn`, `zoomOut` and `fit` glide. A `useAnimatedView` hook runs the frames (`requestAnimationFrame`) and stops on any pan, zoom or pinch.
 - **Liveblocks:** `Presence` type `{ cursor: Spot | null; writingAt: Spot | null }` in `liveblocks.config.ts`; `initialPresence` on `RoomProvider`; `throttle={16}` on `LiveblocksProvider`.
 - **Components:** `Avatars`, `LiveCursors`, `WritingPins` (on top of the comments layer, `pointer-events: none`); `CommentsSidebar` and `ThreadRow`; the phone list reuses the bottom panel.
@@ -402,6 +436,19 @@ No Liveblocks code is changed; everything uses its public API.
 
 **Not in this task:** uploading images, follow mode, cursor chat, notifications.
 
+**Found while building (browser checks):**
+- **"Phone" is decided by the window's width, not the canvas's.** On a 900px laptop window the open sidebar leaves the canvas 580px wide, under the 640px phone breakpoint, so threads would have switched to the bottom panel. `CanvasViewport` now measures the whole layout and shares `phone` through `CanvasContext`; the comments layer and the list both use it. Without the sidebar the two widths are the same, so nothing else changes.
+- **Fit glides** to the default view through the new `"set"` action, so the old `"fit"` action in `viewReducer` was removed.
+- **One more empty state,** "No open comments.", for when every comment is resolved and the filter is on Open ("No comments yet" would be wrong there). The empty-state rule is a pure function, `emptyListText`, with tests.
+- **On phones, opening the list closes an open thread** (and opening a thread or the comment box closes the list), so the bottom panel only ever holds one of them.
+- **A link can load before its comment.** A link opened within about a second of the comment being written loads a list without it yet. The link now waits: it says "That comment no longer exists." and, if the comment then arrives, flies to it and drops the message. Closing the list stops the wait.
+- **Rows show straight away:** each row loads its author's name and picture on its own (`useUser`, not the waiting version), so the list never waits for every user.
+- **The "writing" pin is for show only:** it can't be clicked, focused with Tab, or read out by screen readers.
+- **After sending, other windows have a ~1–2s gap** between the faded pin going and the real pin arriving (Liveblocks' delivery of new threads).
+- **After the full review:** a cursor over a thread popup now stays visible to others (popups are drawn outside the canvas element, so moves are read from the whole window and kept while inside the canvas's box); the fit padding also follows the window's width; a fly-to during a zoom glide lands at the zoom that glide was heading to; the list doesn't redraw on every frame of a pan; a trackpad pinch over the sidebar no longer zooms the page; a row whose author can't be loaded says "Unknown user"; the "one thing in the phone's bottom panel" rule lives in one place (`CanvasViewport`'s `select` and `setSidebarOpen`); the link logic is its own hook (`useThreadLink`); no emojis in the UI.
+- **One window was two people.** Liveblocks asks the sign-in route for a token twice at load (the live connection and loading the comments, at the same moment), and the route (from the Liveblocks example) picked a random user each time: the cursor and avatar showed one name, the comments another. Each tab now picks its user once, keeps it in `sessionStorage` (one tab, survives a reload) and sends it with every sign-in.
+- **"Name is writing…"** now shows under the faded pin, and the writer's cursor is hidden meanwhile: right after the click it sits on the pin's corner and covered it.
+
 ## Task order
 
 1. Image on the canvas, with load error handling
@@ -411,18 +458,13 @@ No Liveblocks code is changed; everything uses its public API.
 5. Threads open inwards from edges
 6. Phone bottom panel
 7. Error handling (connection, failed send, startup)
-8. Comment editing (optional), with a stable user
+8. Comment editing (optional), with a stable user (the stable user came in Task 11)
 9. README: setup instructions, decisions, AI usage
 10. Review fixes: pinch on touch screens, phone padding, image frame, reply focus, resolved pins, crash banner, tab title, pan only from the image
 11. Improvements: who's online, live cursors, comments sidebar with fly-to, smooth zoom, links to comments
 
-Each task gets its own short plan (`docs/plans/NN-task-name.md`) right before it is built.
+Each task with code gets its own short plan (`docs/plans/NN-task-name.md`). Tasks 8 and 9 have none: Task 8 needed no code of its own, and Task 9 is the README.
 
-## Open — decided in each task's brainstorm
+## Look
 
-- **Task 2–3:** zoom limits and step size; which point stays fixed when zooming (view centre for buttons); whether to add mouse-wheel/trackpad zoom; where the controls sit and how they look.
-- **Task 5:** exact edge rule (image edge vs. visible area vs. both) and thresholds.
-- **Task 6:** breakpoint; panel height; how the pin stays visible above the panel.
-- **Task 7:** connection banner wording and states; how failed sends are shown; startup error page; whitespace-only comments.
-- **Task 8:** how the user is kept stable so they can edit their own comments (user picker recommended).
-- **Look:** follow the reference images (light grey background, white controls, Liveblocks default comment styling) unless a task decides otherwise.
+Follows the reference images (light grey background, white controls, Liveblocks' default comment styling) unless a task decided otherwise.

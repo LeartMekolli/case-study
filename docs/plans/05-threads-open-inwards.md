@@ -4,6 +4,8 @@
 
 **Goal:** A thread or new-comment box opens right and down from its pin, and flips left and/or up when it wouldn't fit before the screen edge. Long threads get a max height with a scrolling comments list.
 
+> **Changed while building:** the edges are the **image's**, not the screen's (see "Follow-up: the image's edges" at the end). `choosePlacement(pin, image)` takes the drawn image's `Rect`, so threads open over the image. The screen-edge version below was built first and then replaced.
+
 **Architecture:** One pure function, `choosePlacement(pin, area)`, decides the `side` and `align` that Liveblocks' `FloatingThread` / `FloatingComposer` already accept. The canvas size is added to the canvas context so the comments layer can pass it in. A few lines of CSS cap the thread's height.
 
 **Tech Stack:** React 19, TypeScript strict, Liveblocks 3 (`@liveblocks/react-ui`, Radix popovers inside), Vitest.
@@ -129,8 +131,8 @@
 
 **Checks**
 - [x] New tests fail first, then pass; `npx tsc --noEmit` clean.
-- [ ] Browser (`npm run dev`, desktop size):
+- [x] Browser (`npm run dev`, desktop size):
   1. Default zoom: a pin near the image's right edge opens left; near its bottom it grows up.
   2. Zoomed out: a pin near the image's right edge still opens left, over the image.
   3. Zoomed in: near the window's right edge the thread opens left; near the window's bottom it slides up and stays fully visible.
-- [ ] Hand over commit commands.
+- [x] Hand over commit commands.

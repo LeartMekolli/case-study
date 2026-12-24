@@ -15,6 +15,7 @@
 > - Phone pins get `data-state="open"` while their thread is in the panel, so a resolved pin shows at full strength there too.
 > - The plan was renamed from 08 to 10: `00-design.md` already uses 8 and 9.
 > - Task 2 uses `isPhone` from a new `lib/breakpoint.ts` instead of `usesPanel` from `panel.ts` (which was removed), so `viewport.ts` doesn't depend on the panel code.
+> - Commits: Tasks 1–5 and 8 went into one commit, `feat: add pinch to zoom, pan only from the image, and fade resolved pins`. Tasks 6 and 7 have their own.
 
 **Tech Stack:** React 19, TypeScript strict, Liveblocks 3.23 (`FloatingThread` `autoFocus`, `thread.resolved`), react-error-boundary 4 (`onError`), Vitest.
 
@@ -47,7 +48,7 @@
 - Modify: `app/src/components/CanvasViewport.tsx`, `CLAUDE.md`, `docs/plans/00-design.md` (lines 25 and 118 say pinch is out of scope)
 
 **Interfaces:**
-- Consumes: `zoomAt(factor: number, point: Point)` and `panBy(dx, dy)` from `useViewport` (unchanged).
+- Consumes: `panBy(dx, dy)` from `useViewport`, plus new `startPinch()` and `pinch(step)` (the `"pinch"` action in `viewReducer`).
 - Produces:
   ```ts
   // lib/gesture.ts
@@ -57,7 +58,9 @@
   export function useCanvasGestures(
     onPan: (dx: number, dy: number) => void,
     onTap: (point: Point) => void,
-    onPinch: (factor: number, point: Point) => void // point in canvas coordinates
+    onPinchStart: () => void, // the second finger landed
+    onPinch: (step: PinchStep) => void, // the change since the pinch started
+    canPanFrom: (point: Point) => boolean // added in Task 8; point in canvas coordinates
   ): { isDragging: boolean; handlers: { onPointerDown; onPointerMove; onPointerUp; onPointerCancel; onDragStart } };
   ```
 
@@ -90,18 +93,18 @@ it("fingers starting on the same point don't zoom (no Infinity)", () => {
 
 - [x] **Step 5: Rename the hook and add pinch.** Run `git mv src/hooks/usePanDrag.ts src/hooks/useCanvasGestures.ts`. Keep all the existing tap and pan code. Add:
   - `touches = useRef(new Map<number, Point>())`: the touch pointers that are down (client coordinates), added in `onPointerDown` when `e.pointerType === "touch"` and the press passes the existing `INTERACTIVE`/`PIN` filter. Mouse and pen never enter it.
-  - `pinching = useRef(false)`: becomes true when a second touch goes down. At that moment, cancel the single-finger press (`pointer.current = null`, `setIsDragging(false)`) so its release is never a tap. It stays true until **every** touch is up. Until then the single-finger logic ignores events, so a leftover finger can't pan (Review Focus 2).
-  - In `onPointerMove`, for a tracked touch while pinching: take the first two touches before and after updating this pointer, call `pinchStep`, then `onPan(dx, dy)` and `onPinch(factor, center − canvas top-left)`, using `e.currentTarget.getBoundingClientRect()` as `onPointerUp` already does.
+  - `pinching = useRef(false)`: becomes true when a second touch goes down; `onPinchStart()` is called and both fingers' positions are kept. At that moment, cancel the single-finger press (`pointer.current = null`, `setIsDragging(false)`) so its release is never a tap. It stays true until **every** touch is up. Until then the single-finger logic ignores events, so a leftover finger can't pan (Review Focus 2).
+  - In `onPointerMove`, for a tracked touch while pinching: call `pinchStep` with the two fingers where the pinch started and where they are now, then `onPinch(step)` with the centre in canvas coordinates, using `e.currentTarget.getBoundingClientRect()` as `onPointerUp` already does.
   - In `onPointerUp` / `onPointerCancel`: delete the pointer from `touches`, and set `pinching` to false once `touches` is empty.
   - Update the doc comment: the hook decides tap, pan or pinch.
 
-- [x] **Step 6: Wire it up** in `CanvasViewport.tsx`: `useCanvasGestures(panBy, onTap, zoomAt)`. Update the component's doc comment ("a pinch zooms").
+- [x] **Step 6: Wire it up** in `CanvasViewport.tsx`: `useCanvasGestures(panBy, onTap, startPinch, pinch, canPanFrom)`. Update the component's doc comment ("a pinch zooms").
 
 - [x] **Step 7: Update the docs.**
   - `CLAUDE.md`: change "Taps vs drags decided in `usePanDrag`" to "Taps, drags and pinches decided in `useCanvasGestures`", and add the line: "**Pinch-to-zoom on touch screens** (two fingers zoom around their midpoint and pan); no double-tap zoom, because it would delay every tap."
-  - `docs/plans/00-design.md` lines 25 and 118: mark pinch on touch screens as added in Task 8.
+  - `docs/plans/00-design.md` lines 25 and 118: mark pinch on touch screens as added in Task 10.
 
-- [x] **Step 8: Verify.** `npx vitest run` and `npx tsc --noEmit` are clean. Then, on a phone viewport (Playwright `devices['iPhone 13']`, two-finger pinch sent with CDP `Input.dispatchTouchEvent`, as in `.context/pw/pinch.js`) or a real phone:
+- [x] **Step 8: Verify.** `npx vitest run` and `npx tsc --noEmit` are clean. Then, on a phone viewport (Playwright `devices['iPhone 13']`, two-finger pinch sent with CDP `Input.dispatchTouchEvent`, from a small Playwright script) or a real phone:
   1. Spread two fingers → the zoom label goes above 100%, and the spot between the fingers stays under them.
   2. Move two fingers together → the image pans.
   3. Pinch with one finger starting on a pin, and once starting on the image → after releasing, no thread or comment box is open.
@@ -109,10 +112,9 @@ it("fingers starting on the same point don't zoom (no Infinity)", () => {
   5. Open a thread (panel on phone, popup on tablet) and pinch → it stays open and the pin stays on its spot.
   6. Desktop: mouse drag, click-to-comment and wheel zoom behave exactly as before.
 
-- [x] **Step 9: Commit** (show the user):
+- [x] **Step 9: Commit.** Made once Tasks 2–5 and 8 were done too, as one commit:
 ```bash
-git add app/src/lib/gesture.ts app/src/lib/gesture.test.ts app/src/hooks/useCanvasGestures.ts app/src/components/CanvasViewport.tsx CLAUDE.md docs/plans/00-design.md docs/plans/10-review-fixes.md
-git commit -m "feat: pinch to zoom on touch screens"
+git commit -m "feat: add pinch to zoom, pan only from the image, and fade resolved pins"
 ```
 (`git mv` already staged the deletion of `usePanDrag.ts`.)
 
@@ -169,11 +171,7 @@ it("getImageRect uses the phone padding by default on a phone", () => {
 
 - [x] **Step 7: Update `CLAUDE.md`:** add "**Phones (< 640px) fit the image with 12px padding** (32px elsewhere), so the image is as big as possible on a narrow screen."
 
-- [x] **Step 8: Commit:**
-```bash
-git add app/src/lib/viewport.ts app/src/lib/viewport.test.ts app/src/lib/viewReducer.test.ts CLAUDE.md
-git commit -m "feat: smaller fit padding on phones so the image is bigger"
-```
+- [x] **Step 8: Commit:** folded into Task 1's commit.
 
 ---
 
@@ -193,11 +191,7 @@ In the `prefers-color-scheme: dark` block: `.image-canvas img { box-shadow: 0 0 
 
 - [x] **Step 2: Verify** with screenshots at 1440×900 and 390×844, in light and dark mode (Playwright `colorScheme`). The image edge is clearly visible, and nothing shows while the image is loading (it's `visibility: hidden`).
 
-- [x] **Step 3: Commit:**
-```bash
-git add app/src/styles/globals.css
-git commit -m "style: frame the image so its edges are visible"
-```
+- [x] **Step 3: Commit:** folded into Task 1's commit.
 
 ---
 
@@ -206,15 +200,11 @@ git commit -m "style: frame the image so its edges are visible"
 **Files:**
 - Modify: `app/src/components/Pin.tsx`
 
-- [x] **Step 1: Add `autoFocus`** to `FloatingThread` in `Pin.tsx`, with the comment "Focus the reply box on open, so you can type straight away (as in Figma)." Liveblocks documents it as "Whether to focus the composer on mount", and the popup content mounts each time it opens. `CommentPanel` (phones) stays without it (Decision 4).
+- [x] **Step 1: Add `autoFocus`** to `FloatingThread` in `Pin.tsx`, with the comment "Focus the reply box on open, so you can type straight away (as in Figma)." Liveblocks documents it as "Whether to focus the composer on mount", and the popup content mounts each time it opens. `CommentPanel` (phones) stays without it (the "Reply box focus" row in the design's Approaches table).
 
 - [x] **Step 2: Verify.** At 1440×900, click a pin, type `hello` straight away and press Enter → the reply appears in the thread. If it doesn't (Radix's own focus on open wins over `autoFocus`), focus it in a `useEffect` in `Pin` when `open` becomes true: `document.querySelector<HTMLElement>(".lb-floating-thread .lb-thread-composer [contenteditable='true']")?.focus()`. Then check again. Also check that Esc still closes the thread.
 
-- [x] **Step 3: Commit:**
-```bash
-git add app/src/components/Pin.tsx
-git commit -m "fix: focus the reply box when a thread opens"
-```
+- [x] **Step 3: Commit:** folded into Task 1's commit.
 
 ---
 
@@ -253,11 +243,7 @@ git commit -m "fix: focus the reply box when a thread opens"
 
 - [x] **Step 4: Update `CLAUDE.md`:** add "**Resolved threads keep their pin, faded with a ✓** (no comment list to find them otherwise)."
 
-- [x] **Step 5: Commit:**
-```bash
-git add app/src/components/Pin.tsx app/src/components/PhonePin.tsx app/src/components/CommentsCanvas.tsx app/src/styles/globals.css CLAUDE.md
-git commit -m "feat: fade resolved comment pins and mark them with a check"
-```
+- [x] **Step 5: Commit:** folded into Task 1's commit.
 
 ---
 
@@ -307,7 +293,7 @@ it("a crash wins over every connection problem", () => {
 - [x] **Step 8: Commit:**
 ```bash
 git add app/src/lib/connection.ts app/src/lib/connection.test.ts app/src/components/ConnectionBanner.tsx app/src/app/page.tsx app/src/styles/globals.css CLAUDE.md
-git commit -m "fix: show a comments crash in the connection banner with Retry"
+git commit -m "fix: show a comments crash in the banner with Retry"
 ```
 
 ---
@@ -362,4 +348,4 @@ git commit -m "chore: set the tab title"
 
 - [x] **Step 9: Update `CLAUDE.md`:** line 23 → "a drag on the image (or a pin) pans, and a drag on the background does nothing"; line 24 → "the normal arrow around it (nothing happens there)". Update `00-design.md`: remove Task 2's "drag anywhere on the canvas" line; in Task 10 add a line each to Why, What the user sees, Approaches, How, and the task order.
 
-- [ ] **Step 10: Commit:** folded into Task 1's commit, because both change the new `useCanvasGestures.ts`.
+- [x] **Step 10: Commit:** folded into Task 1's commit, because both change the new `useCanvasGestures.ts`.

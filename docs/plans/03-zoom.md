@@ -50,9 +50,9 @@ export const MIN_ZOOM = 0.25, MAX_ZOOM = 4, ZOOM_STEP = 1.25;
 export function getWheelZoomFactor(e: { deltaY: number; deltaMode: number; ctrlKey: boolean }): number;
 ```
 
-- [ ] **Step 0: PAUSE — agree the number of tests with the user** (proposed 8 below).
+- [x] **Step 0: PAUSE — agree the number of tests with the user** (proposed 8 below).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Same numbers as task 2: container `1064×864` (centre `532, 432`), image `2000×1600`, fitted `1000×800`.
 
@@ -96,14 +96,14 @@ it("treats line-based scrolling like pixels (×16)", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests → FAIL** (`npm test`).
+- [x] **Step 2: Run tests → FAIL** (`npm test`).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
   - `zoomAt`: `newZoom = clamp(view.zoom × factor, MIN_ZOOM, MAX_ZOOM)`; `k = newZoom / view.zoom`; per axis `pan' = pan × k + (point − containerSize/2) × (1 − k)`; return `clampPan(...)`. Comment the formula: it keeps the image point under `point` still.
   - `fit`: return `DEFAULT_VIEW`.
   - `getWheelZoomFactor`: pixels = `deltaY × (deltaMode === 1 ? 16 : 1)`; `return Math.exp(-pixels × (ctrlKey ? 0.01 : 0.002))`. Comment: pinch arrives as ctrl+wheel with small deltas, hence the higher sensitivity.
 
-- [ ] **Step 4: Run tests → all pass**; `npx tsc --noEmit` clean.
+- [x] **Step 4: Run tests → all pass**; `npx tsc --noEmit` clean.
 
 ---
 
@@ -127,14 +127,14 @@ export function useMergedRef<T>(first: React.RefCallback<T>, second: React.RefCa
 export function ZoomControls(props: { zoom: number; onZoomIn(): void; onZoomOut(): void; onFit(): void }): JSX.Element;
 ```
 
-- [ ] **Step 1: `useViewport`** — add the four functions above (dispatching `zoomAt` / `fit`).
-- [ ] **Step 2: `useWheelZoom`** — in the ref callback: `addEventListener("wheel", handler, { passive: false })`; handler calls `preventDefault()`, computes the point as `clientX/Y − element.getBoundingClientRect().left/top`, calls `onZoom(getWheelZoomFactor(e), point)`; cleanup removes it. Keep the latest `onZoom` in a ref so the listener isn't re-attached on every render.
-- [ ] **Step 3: `useMergedRef`** — calls each ref with the element and returns a cleanup that runs their cleanups.
-- [ ] **Step 4: `ZoomControls`** — `<div className="zoom-controls">` with buttons `−` (`aria-label="Zoom out"`, disabled at `MIN_ZOOM`), the `%` label, `+` (`aria-label="Zoom in"`, disabled at `MAX_ZOOM`), `Fit` (`aria-label="Fit image to screen"`). Plain comparisons for the disabled checks: the reducer clamps the zoom to exactly `MIN_ZOOM`/`MAX_ZOOM`.
-- [ ] **Step 5: `CanvasViewport`** — `ref={useMergedRef(containerRef, wheelRef)}`; render `<ZoomControls …/>` after `children` so it sits on top.
-- [ ] **Step 6: CSS** — `.zoom-controls`: absolute, `right/bottom: 16px`, white bar, shadow like `.image-canvas-message`, buttons ≥ 40px, disabled state greyed; `cursor: default` on the bar so the grab hand doesn't show over it.
-- [ ] **Step 7: Checks** — `npx tsc --noEmit`; `npm test`.
-- [ ] **Step 8: Manual verification (user)**
+- [x] **Step 1: `useViewport`** — add the four functions above (dispatching `zoomAt` / `fit`).
+- [x] **Step 2: `useWheelZoom`** — in the ref callback: `addEventListener("wheel", handler, { passive: false })`; handler calls `preventDefault()`, computes the point as `clientX/Y − element.getBoundingClientRect().left/top`, calls `onZoom(getWheelZoomFactor(e), point)`; cleanup removes it. Keep the latest `onZoom` in a ref so the listener isn't re-attached on every render.
+- [x] **Step 3: `useMergedRef`** — calls each ref with the element and returns a cleanup that runs their cleanups.
+- [x] **Step 4: `ZoomControls`** — `<div className="zoom-controls">` with buttons `−` (`aria-label="Zoom out"`, disabled at `MIN_ZOOM`), the `%` label, `+` (`aria-label="Zoom in"`, disabled at `MAX_ZOOM`), `Fit` (`aria-label="Fit image to screen"`). Plain comparisons for the disabled checks: the reducer clamps the zoom to exactly `MIN_ZOOM`/`MAX_ZOOM`.
+- [x] **Step 5: `CanvasViewport`** — `ref={useMergedRef(containerRef, wheelRef)}`; render `<ZoomControls …/>` after `children` so it sits on top.
+- [x] **Step 6: CSS** — `.zoom-controls`: absolute, `right/bottom: 16px`, white bar, shadow like `.image-canvas-message`, buttons ≥ 40px, disabled state greyed; `cursor: default` on the bar so the grab hand doesn't show over it.
+- [x] **Step 7: Checks** — `npx tsc --noEmit`; `npm test`.
+- [x] **Step 8: Manual verification (user)**
   1. `+`/`−` zoom around the screen centre; the % updates; buttons disable at 400% / 25%.
   2. `Fit` returns to 100%, centred.
   3. Mouse wheel and trackpad pinch zoom around the cursor; the browser page itself never zooms.
@@ -142,6 +142,3 @@ export function ZoomControls(props: { zoom: number; onZoomIn(): void; onZoomOut(
   5. Clicking the controls never pans; the cursor over them is a normal pointer.
   6. Phone size in DevTools: controls fit, are tappable, and don't cover too much.
 
----
-
-**After this plan:** update `.context/progress.md`; give the user commit commands (logic+tests, then controls+wiring, then docs).

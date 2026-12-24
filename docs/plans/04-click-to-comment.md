@@ -55,9 +55,9 @@ export function exceedsTapThreshold(start: Point, current: Point, threshold?: nu
 ```
 (`Point`, `Rect` come from `lib/viewport.ts`.)
 
-- [ ] **Step 0: PAUSE — agree the number of tests with the user** (proposed 13 below).
+- [x] **Step 0: PAUSE — agree the number of tests with the user** (proposed 13 below).
 
-- [ ] **Step 1: Write the failing tests.** Image drawn at `rect = { x: 100, y: 50, width: 1000, height: 800 }`.
+- [x] **Step 1: Write the failing tests.** Image drawn at `rect = { x: 100, y: 50, width: 1000, height: 800 }`.
 
 ```ts
 // anchor.test.ts
@@ -123,13 +123,13 @@ it("movement over 5px is a drag", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests → FAIL** (`npm test`).
-- [ ] **Step 3: Implement.** Short comments, explainable line by line.
+- [x] **Step 2: Run tests → FAIL** (`npm test`).
+- [x] **Step 3: Implement.** Short comments, explainable line by line.
   - `imageToScreen`: `rect.x + spot.x × rect.width`, same for y.
   - `screenToImage`: `null` if `rect.width <= 0 || rect.height <= 0`; fractions `(point − rect.origin) / rect.size`; `null` if either is outside `[0, 1]`.
   - `nextSelection`: `current !== null → null`; `rect === null → null`; else `screenToImage` → `{ kind: "new", spot }` or `null`.
   - `exceedsTapThreshold`: `Math.hypot(dx, dy) > threshold`.
-- [ ] **Step 4: Run tests → all pass**; `npx tsc --noEmit` clean.
+- [x] **Step 4: Run tests → all pass**; `npx tsc --noEmit` clean.
 
 Suggested commit (user): `feat: add image anchoring, tap rule and tap threshold with tests`
 
@@ -160,20 +160,20 @@ export const CanvasProvider: React.Provider<CanvasState | null>;
 export function useCanvas(): CanvasState; // throws if used outside CanvasViewport
 ```
 
-- [ ] **Step 1: `usePanDrag`.**
+- [x] **Step 1: `usePanDrag`.**
   - The tracked pointer stores its start point, last point, `dragging: boolean` and `fromPin: boolean`.
   - `onPointerDown`: still ignore non-primary / non-left presses. Ignore presses inside `INTERACTIVE` **unless** inside `.lb-comment-pin` (pins are Liveblocks buttons with `.lb-root`; a drag from a pin must pan). Set `fromPin`.
   - `onPointerMove`: while not dragging, return until `exceedsTapThreshold(start, current)`; then set pointer capture, `setIsDragging(true)`, `dragging = true`. Pan by `current − last` (last starts at the press, so the first pan includes the threshold distance and the image doesn't lag behind the pointer).
   - `onPointerUp`: if not dragging and not `fromPin` → `onTap(point)`, with `point = client − currentTarget.getBoundingClientRect().left/top` (canvas coordinates, same as `getImageRect`). A pin tap is left to the pin's own click (it opens the thread).
   - `onPointerCancel`: end without a tap.
   - Update the doc comment (threshold, taps, pins).
-- [ ] **Step 2: Lift `useImage`.** `CanvasViewport` calls `useImage(image.src)` and passes it to `ImageCanvas` as `image`; `ImageCanvas` no longer calls it. Export `ImageState` from `useImage.ts`.
-- [ ] **Step 3: `CanvasContext`.** `createContext<CanvasState | null>(null)`; `useCanvas` throws `"useCanvas must be used inside CanvasViewport"` when null.
-- [ ] **Step 4: `CanvasViewport`.**
+- [x] **Step 2: Lift `useImage`.** `CanvasViewport` calls `useImage(image.src)` and passes it to `ImageCanvas` as `image`; `ImageCanvas` no longer calls it. Export `ImageState` from `useImage.ts`.
+- [x] **Step 3: `CanvasContext`.** `createContext<CanvasState | null>(null)`; `useCanvas` throws `"useCanvas must be used inside CanvasViewport"` when null.
+- [x] **Step 4: `CanvasViewport`.**
   - `const [selection, select] = useState<Selection>(null)`.
   - `onTap = (point) => select(current => nextSelection(current, point, imageState.status === "loaded" ? rect : null))` (functional update; `rect` is the current one).
   - Pass `onTap` to `usePanDrag`. Wrap `children` in `<CanvasProvider value={{ rect, selection, select }}>` (memoise the value with `useMemo`).
-- [ ] **Step 5: Checks.** `npx tsc --noEmit`; `npm test`. Quick browser check: pan still works; a press with a tiny wobble no longer pans; image loading/error/Retry unchanged.
+- [x] **Step 5: Checks.** `npx tsc --noEmit`; `npm test`. Quick browser check: pan still works; a press with a tiny wobble no longer pans; image loading/error/Retry unchanged.
 
 Suggested commit (user): `feat: detect taps vs drags and share the selection with the comments layer`
 
@@ -200,18 +200,18 @@ export function Pin(props: { thread: ThreadData; position: Point; open: boolean;
 export function NewCommentPin(props: { spot: Spot; position: Point; onOpenChange: (open: boolean) => void; onSubmit: () => void }): JSX.Element;
 ```
 
-- [ ] **Step 1: Metadata and room.** `ThreadMetadata` → `{ x: number; y: number }` with a comment "fractions of the image, 0–1". `page.tsx`: room `liveblocks:examples:image-comments`.
-- [ ] **Step 2: `usePressGuard`.** A ref, plus document listeners in the **capture** phase: `pointerdown` → `true`; `pointerup` / `pointercancel` → `setTimeout(() => false, 0)`. Comment why: Radix dismisses popovers on `pointerdown` (mouse) or on the `click` after `pointerup` (touch); the timeout keeps the guard up until that click has passed. Remove listeners on unmount.
-- [ ] **Step 3: `Pin`.** `<FloatingThread thread open onOpenChange side="right">` (task 5 replaces `side`) wrapping `<CommentPin userId={thread.comments[0]?.userId} corner="top-left" className="comment-pin" style={{ transform: translate(position) }} />`.
-- [ ] **Step 4: `NewCommentPin`.** `<FloatingComposer open metadata={spot} onOpenChange onComposerSubmit={onSubmit}>` wrapping a `CommentPin` (current user via `useSelf(me => me.id)`, `corner="top-left"`, same positioning).
-- [ ] **Step 5: `CommentsCanvas`.** Reads `useThreads()`, `useCanvas()`, `usePressGuard()`. Returns `null` while `rect` is null. Renders `<div className="comments-layer">` with a `Pin` per thread (`position = imageToScreen(thread.metadata, rect)`, `open = selection is this thread`) and, when `selection.kind === "new"`, a `NewCommentPin`. One handler shape for both:
+- [x] **Step 1: Metadata and room.** `ThreadMetadata` → `{ x: number; y: number }` with a comment "fractions of the image, 0–1". `page.tsx`: room `liveblocks:examples:image-comments`.
+- [x] **Step 2: `usePressGuard`.** A ref, plus document listeners in the **capture** phase: `pointerdown` → `true`; `pointerup` / `pointercancel` → `setTimeout(() => false, 0)`. Comment why: Radix dismisses popovers on `pointerdown` (mouse) or on the `click` after `pointerup` (touch); the timeout keeps the guard up until that click has passed. Remove listeners on unmount.
+- [x] **Step 3: `Pin`.** `<FloatingThread thread open onOpenChange side="right">` (task 5 replaces `side`) wrapping `<CommentPin userId={thread.comments[0]?.userId} corner="top-left" className="comment-pin" style={{ transform: translate(position) }} />`.
+- [x] **Step 4: `NewCommentPin`.** `<FloatingComposer open metadata={spot} onOpenChange onComposerSubmit={onSubmit}>` wrapping a `CommentPin` (current user via `useSelf(me => me.id)`, `corner="top-left"`, same positioning).
+- [x] **Step 5: `CommentsCanvas`.** Reads `useThreads()`, `useCanvas()`, `usePressGuard()`. Returns `null` while `rect` is null. Renders `<div className="comments-layer">` with a `Pin` per thread (`position = imageToScreen(thread.metadata, rect)`, `open = selection is this thread`) and, when `selection.kind === "new"`, a `NewCommentPin`. One handler shape for both:
   - `onOpenChange(true)` → select that thread (a pin click; switching from another open thing is allowed).
   - `onOpenChange(false)` → ignore if `isPressing()` (our tap rule closes); otherwise (Esc) → `select(null)`.
   - `NewCommentPin.onSubmit` → `select(null)` (pin shows closed).
-- [ ] **Step 6: CSS.** `.comments-layer { position: absolute; inset: 0; pointer-events: none; }`; `.comment-pin { position: absolute; top: 0; left: 0; pointer-events: auto; }`. Remove the `z-index: 1` (and its comment) from `.image-canvas-message`.
-- [ ] **Step 7: Remove the starter.** Delete `PlaceThreadButton.tsx`, `DraggableThread.tsx`, `src/hooks.ts`; `npm uninstall @dnd-kit/core`; `grep -rn "dnd-kit\|useMaxZIndex\|zIndex" src` → nothing.
-- [ ] **Step 8: Checks.** `npx tsc --noEmit`; `npm test`; `npm run build`.
-- [ ] **Step 9: Manual verification (user), `npm run dev`, two browser windows of different sizes.**
+- [x] **Step 6: CSS.** `.comments-layer { position: absolute; inset: 0; pointer-events: none; }`; `.comment-pin { position: absolute; top: 0; left: 0; pointer-events: auto; }`. Remove the `z-index: 1` (and its comment) from `.image-canvas-message`.
+- [x] **Step 7: Remove the starter.** Delete `PlaceThreadButton.tsx`, `DraggableThread.tsx`, `src/hooks.ts`; `npm uninstall @dnd-kit/core`; `grep -rn "dnd-kit\|useMaxZIndex\|zIndex" src` → nothing.
+- [x] **Step 8: Checks.** `npx tsc --noEmit`; `npm test`; `npm run build`.
+- [x] **Step 9: Manual verification (user), `npm run dev`, two browser windows of different sizes.**
   1. Click on the image → box opens at that spot; send → pin appears there, closed, in both windows.
   2. Zoom (buttons, wheel, pinch) and pan → every pin stays on its spot; resize the window → same.
   3. The second window (different size/zoom) shows the pins on the same spots of the image.
@@ -221,13 +221,10 @@ export function NewCommentPin(props: { spot: Spot; position: Point; onOpenChange
   7. Phone size in DevTools: tap the image → box opens; a slightly shaky tap still opens it; a real drag pans.
   8. Click the grey area outside the image → nothing. Image error → Retry still clickable.
   9. Empty send is blocked by Liveblocks (send button disabled) — note for task 7.
-- [ ] **Step 10: Docs.** `AI_USAGE.md`: a short entry for task 4 decisions (stay open while panning; CSS vs own functions; Radix closing on press). `CLAUDE.md` Architecture: "Pins stored as 0–1 fractions of the image", "Taps detected by `usePanDrag` (5px), selection owned by `CanvasViewport`".
+- [x] **Step 10: Docs.** `AI_USAGE.md`: a short entry for task 4 decisions (stay open while panning; CSS vs own functions; Radix closing on press). `CLAUDE.md` Architecture: "Pins stored as 0–1 fractions of the image", "Taps detected by `usePanDrag` (5px), selection owned by `CanvasViewport`".
 
 Suggested commits (user): `feat: anchor comment pins to the image and add click-to-comment` (the starter removal goes in the same commit: the old pins can't be removed without the new ones replacing them), then `docs: add task 4 design and plan`.
 
----
-
-**After this plan:** update `.context/progress.md`; give the user the commit commands.
 
 ## Follow-up: the cursor
 
@@ -249,13 +246,15 @@ Suggested commits (user): `feat: anchor comment pins to the image and add click-
 - `CLAUDE.md` Architecture: one line, "Cursor shows what a click does".
 - No TypeScript changes and no new tests: it's CSS only, with nothing to unit-test.
 
+> **Changed later:** Task 10 made the grey area around the image the normal arrow, because a drag there no longer pans.
+
 **Not changed:** phones have no cursor. While a thread is open, a click on the image only closes it, but the image still shows the comment cursor.
 
 **Checks**
 - [x] `npx tsc --noEmit` and `npm test` (64 pass, unchanged).
-- [ ] Browser (user, `npm run dev`, Chrome and Safari):
+- [x] Browser (user, `npm run dev`, Chrome and Safari):
   1. Hover the image → pin cursor; hover the grey area → open hand.
   2. Click the image → the new pin's pointed corner lands exactly where the cursor's tip was.
   3. Drag starting on the image → closed hand while dragging, pin cursor again after letting go.
   4. Hover a pin → pointer; hover the zoom bar → normal arrow.
-- [ ] Hand over the commit command.
+- [x] Hand over the commit command.
