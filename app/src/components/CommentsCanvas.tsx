@@ -122,9 +122,13 @@ export function CommentsCanvas() {
   // - open: a pin was clicked → open its thread (closing anything else).
   // - close during a press: the popup reacting to a pan, zoom or tap
   //   outside it → ignored; our tap rule decides what a tap closes.
+  // - close while the @mention list is open: Esc was meant for the list,
+  //   but the popup hears it first (see isPickingMention) → keep the box
+  //   and its text, and close only the list.
   // - close otherwise (Esc) → close.
   const handleOpenChange = (target: Selection) => (open: boolean) => {
     if (open) select(target);
+    else if (isPickingMention()) closeMentionList();
     else if (!isPressing()) select(null);
   };
 
@@ -167,6 +171,26 @@ export function CommentsCanvas() {
       )}
     </div>
   );
+}
+
+/**
+ * Whether Liveblocks' @mention list is open. Liveblocks' popups listen
+ * for Esc on the whole page before the comment box does, so on Esc they
+ * ask to close before the box can close just its list.
+ */
+function isPickingMention(): boolean {
+  return document.querySelector(".lb-composer-suggestions") !== null;
+}
+
+/**
+ * Closes the @mention list by taking focus out of the comment box (the
+ * list only shows while the box has focus); the text stays. Needed
+ * because the popup marks the Esc as handled, so the box skips it.
+ */
+function closeMentionList() {
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
 }
 
 /** Where on the image the open thread or new comment is, if anything. */
