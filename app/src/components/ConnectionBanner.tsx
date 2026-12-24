@@ -10,12 +10,14 @@ import { useCanvas } from "./CanvasContext";
 
 /**
  * A banner at the top of the screen when comments aren't working:
- * connecting slowly, connection lost, or failed (with Retry). The image
- * keeps working underneath; it never depends on Liveblocks.
+ * connecting slowly, connection lost, failed, or the comments layer
+ * crashed (`crashed`, from page.tsx's error boundary). The last two offer
+ * Retry. The image keeps working underneath; it never depends on Liveblocks.
  */
-export function ConnectionBanner() {
+export function ConnectionBanner({ crashed }: { crashed: boolean }) {
   const { commentsReady } = useCanvas();
-  const [state, setState] = useState<ConnectionState>({
+  // What Liveblocks and the timers tell us; `crashed` comes from outside.
+  const [state, setState] = useState<Omit<ConnectionState, "crashed">>({
     lost: false,
     failed: false,
     slow: false,
@@ -55,7 +57,7 @@ export function ConnectionBanner() {
     };
   }, [commentsReady]);
 
-  const message = connectionMessage(state);
+  const message = connectionMessage({ ...state, crashed });
   if (!message) return null;
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { RoomProvider } from "@liveblocks/react/suspense";
 import { Loading } from "../components/Loading";
@@ -12,7 +12,8 @@ import { CanvasViewport } from "../components/CanvasViewport";
 import { CANVAS_IMAGE } from "../config";
 
 export default function Page() {
-  const roomId = useExampleRoomId("liveblocks:examples:image-comments");
+  const roomId = useExampleRoomId("liveblocks:examples:image-comments-1");
+  const [commentsCrashed, setCommentsCrashed] = useState(false);
 
   return (
     // The image is drawn by CanvasViewport, outside the room: it never waits
@@ -22,11 +23,12 @@ export default function Page() {
       <RoomProvider id={roomId}>
         {/* Outside the loading boundary, so it shows while comments are
             stuck loading or the connection is down. */}
-        <ConnectionBanner />
+        <ConnectionBanner crashed={commentsCrashed} />
+        {/* If the comments layer crashes, it disappears (fallback null) and
+            the banner says so, with Retry; the image keeps working. */}
         <ErrorBoundary
-          fallback={
-            <div className="error">There was an error while getting threads.</div>
-          }
+          fallback={null}
+          onError={() => setCommentsCrashed(true)}
         >
           <ClientSideSuspense fallback={<Loading />}>
             <CommentsCanvas />

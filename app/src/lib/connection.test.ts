@@ -4,10 +4,17 @@ import {
   CONNECTING,
   connectionMessage,
   FAILED,
+  LOAD_FAILED,
   LOST,
 } from "./connection";
 
-const fine = { lost: false, failed: false, slow: false, stuck: false };
+const fine = {
+  crashed: false,
+  lost: false,
+  failed: false,
+  slow: false,
+  stuck: false,
+};
 
 describe("connectionMessage", () => {
   it("shows nothing when all is fine", () => {
@@ -35,11 +42,29 @@ describe("connectionMessage", () => {
   });
 
   it("shows the most serious problem", () => {
-    const all = { lost: true, failed: true, slow: true, stuck: false };
+    const all = { ...fine, lost: true, failed: true, slow: true };
     expect(connectionMessage(all)?.text).toBe(FAILED);
     expect(connectionMessage({ ...fine, lost: true, slow: true })?.text).toBe(
       LOST
     );
+  });
+
+  it("offers retry when the comments crashed", () => {
+    expect(connectionMessage({ ...fine, crashed: true })).toEqual({
+      text: LOAD_FAILED,
+      canRetry: true,
+    });
+  });
+
+  it("a crash wins over every connection problem", () => {
+    const everything = {
+      crashed: true,
+      lost: true,
+      failed: true,
+      slow: true,
+      stuck: true,
+    };
+    expect(connectionMessage(everything)?.text).toBe(LOAD_FAILED);
   });
 });
 
