@@ -47,6 +47,11 @@ Reading the brief and learning how the Liveblocks starter stores and shows comme
 - **The catch:** on a 900px laptop window, opening the sidebar leaves the canvas 580px wide, under the 640px phone limit, so threads would have switched to the bottom panel.
 - **Fix:** "phone" is decided by the window's width, so opening the sidebar never changes how threads open.
 
+### Reply box
+- **AI:** when I reported letters going missing from replies, it said that wasn't a bug: Enter sends, so I'd sent several short replies.
+- **The catch:** I had typed one word and pressed Enter once. It then tested it in a browser: the reply arrived in full, but Liveblocks takes the cursor out of the box after every send, so anything typed straight afterwards went nowhere.
+- **Fix:** with a mouse, the cursor stays in the box after sending (`blurComposerOnSubmit`). On touch screens the box still lets go, so the on-screen keyboard closes.
+
 ## Decisions the AI raised that I made
 
 ### Canvas
@@ -77,3 +82,4 @@ Reading the brief and learning how the Liveblocks starter stores and shows comme
 - **Vitest install:** it needed newer Node type definitions than the starter had. The AI upgraded `@types/node` to 24, matching the Node I run, instead of forcing the install.
 - **Found in the browser (task 4):** the "Powered by Liveblocks" badge covered the zoom buttons, so it moved to the bottom-left. A drag starting on a pin stopped after one step because the browser started dragging the avatar image, so the canvas now blocks that.
 - **Found in the browser (tasks 5–6):** in a long thread, Liveblocks squashed the comments together instead of scrolling. On phones, the badge covered the panel's reply box, the ✕ covered the thread's buttons, and Liveblocks' small menus opened behind the panel (the reviewer agent found this one).
+- **Found by the reviewer agent (task 11):** your cursor vanished for others while you were over a thread. Liveblocks draws popups outside the canvas, so moving onto one counted as leaving it. The cursor is now read from the whole window.

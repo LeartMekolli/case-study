@@ -28,7 +28,22 @@ The app creates its Liveblocks room on the first sign-in, so there's nothing to 
 
 ### Try it with someone else
 
-Open a second browser window. Each window signs in as a random demo user, and comments sync live. Add `?exampleId=<any-name>` to the URL to start in a new, empty room.
+Open the app in a second tab or window. Each tab signs in as a random demo user and keeps it on reload, and comments sync live. Add `?exampleId=<any-name>` to the URL to start in a new, empty room.
+
+### Beyond the brief
+
+Besides the core features, the app has:
+
+- Pinch to zoom on touch screens and trackpads, and mouse-wheel zoom.
+- Zoom buttons that glide to the new zoom instead of jumping.
+- A phone layout, where threads and the comment box open in a panel at the bottom of the screen.
+- A comments list with filters and search. Clicking a comment brings its pin into view.
+- A copy-link button on each comment, so a link can open the app at that comment.
+- Live cursors, avatars of who's online, and "Name is writing…" where someone is starting a new comment.
+- Resolved comments that keep their pin, faded with a ✓.
+- A check before sending: offline, the comment stays in the box instead of being lost.
+
+Editing and deleting comments, optional in the brief, use Liveblocks' built-in comment menu.
 
 ### Tests
 
