@@ -2,6 +2,7 @@ import { Liveblocks } from "@liveblocks/node";
 import { NAMES } from "../../../database";
 import { NextRequest, NextResponse } from "next/server";
 import { ROOM_PREFIX, roomToCreate } from "../../../lib/rooms";
+import { userIndexFrom } from "../../../lib/users";
 
 /**
  * Authenticating your Liveblocks application
@@ -21,7 +22,8 @@ export async function POST(request: NextRequest) {
   // first visit to a new room, loading its comments can reach Liveblocks
   // before the room exists, and Liveblocks then disables the comment box
   // until a reload. (Unreadable body = no room.)
-  const room = roomToCreate(await request.json().catch(() => null));
+  const signInRequest: unknown = await request.json().catch(() => null);
+  const room = roomToCreate(signInRequest);
   if (room) {
     try {
       await liveblocks.getOrCreateRoom(room, { defaultAccesses: [] });
@@ -31,8 +33,12 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Get the current user's unique id from your database
-  const userIndex = Math.floor(Math.random() * NAMES.length);
+  // The tab's user (sent by Providers.tsx, the same for every sign-in from
+  // that tab), so the live connection and the comments are one person.
+  // Missing or invalid: a random one.
+  const userIndex =
+    userIndexFrom(signInRequest, NAMES.length) ??
+    Math.floor(Math.random() * NAMES.length);
 
   // Create a session for the current user (access token auth)
   const session = liveblocks.prepareSession(`user-${userIndex}`, {
