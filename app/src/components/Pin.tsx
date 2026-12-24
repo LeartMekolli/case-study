@@ -40,6 +40,10 @@ export function Pin({
       // Figma). Only with a mouse: on touch screens (tablets, phones in
       // landscape) it would pop up the on-screen keyboard over the thread.
       autoFocus={hasMouse()}
+      // Liveblocks takes the cursor out of the reply box after each send.
+      // With a mouse, keep it there so you can carry on typing; on touch
+      // screens let it go, so the on-screen keyboard closes.
+      blurComposerOnSubmit={!hasMouse()}
       overrides={error ? { THREAD_COMPOSER_PLACEHOLDER: error } : undefined}
     >
       {/* corner="top-left": the pin's pointed corner is the anchored spot. */}
