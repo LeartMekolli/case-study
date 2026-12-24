@@ -1,10 +1,11 @@
 import { useSelf } from "@liveblocks/react/suspense";
 import { CommentBody } from "@liveblocks/client";
-import { CommentPin, FloatingComposer } from "@liveblocks/react-ui";
+import { FloatingComposer } from "@liveblocks/react-ui";
 import { SubmitHandler } from "../hooks/useSendGuards";
 import { Spot } from "../lib/anchor";
 import { Placement } from "../lib/placement";
 import { Point } from "../lib/viewport";
+import { PlacedPin } from "./PlacedPin";
 
 /**
  * The comment box for a new comment, opened where the image was tapped.
@@ -48,12 +49,7 @@ export function NewCommentPin({
       metadata={{ x: spot.x, y: spot.y }}
       onComposerSubmit={onSubmit}
     >
-      <CommentPin
-        userId={userId}
-        corner="top-left"
-        className="comment-pin"
-        style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
-      />
+      <PlacedPin position={position} userId={userId} />
     </FloatingComposer>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { LiveblocksProvider } from "@liveblocks/react";
-import { PropsWithChildren, Suspense } from "react";
+import { PropsWithChildren } from "react";
 import { NAMES } from "../database";
 import { isUserIndex } from "../lib/users";
 
@@ -50,7 +50,7 @@ export function Providers({ children }: PropsWithChildren) {
         return userIds;
       }}
     >
-      <Suspense>{children}</Suspense>
+      {children}
     </LiveblocksProvider>
   );
 }

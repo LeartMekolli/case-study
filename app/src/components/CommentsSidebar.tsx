@@ -1,8 +1,8 @@
-import { useThreads } from "@liveblocks/react/suspense";
-import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { ReactNode, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "../hooks/useEscape";
+import { usePinnedThreads } from "../hooks/usePinnedThreads";
 import { useThreadLink } from "../hooks/useThreadLink";
-import { isValidSpot } from "../lib/anchor";
 import { flyTarget } from "../lib/flyTo";
 import { ThreadFilter } from "../lib/threadList";
 import { useCanvas } from "./CanvasContext";
@@ -19,13 +19,9 @@ import { CommentsList } from "./CommentsList";
 export function CommentsSidebar() {
   const { area, phone, sidebarOpen, setSidebarOpen, selection, select, flyTo } =
     useCanvas();
-  const { threads: allThreads } = useThreads();
-  // The same threads the canvas draws (valid spots only). Memoised, so the
-  // list below only redraws when the threads change, not on every pan.
-  const threads = useMemo(
-    () => allThreads.filter((t) => isValidSpot(t.metadata)),
-    [allThreads]
-  );
+  // The same threads the canvas draws. Memoised, so the list below only
+  // redraws when the threads change, not on every pan.
+  const threads = usePinnedThreads();
   const [filter, setFilter] = useState<ThreadFilter>("open");
 
   // Open the thread and glide its pin into view (even if it was off
@@ -89,14 +85,7 @@ function SidebarFrame({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (!phone) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [phone, onClose]);
+  useEscape(onClose, phone);
 
   const content = (
     // lb-root: Liveblocks' theme colours, so it matches the threads in

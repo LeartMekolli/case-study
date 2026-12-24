@@ -1,8 +1,9 @@
 import { ThreadData } from "@liveblocks/client";
-import { CommentPin, FloatingThread } from "@liveblocks/react-ui";
+import { FloatingThread } from "@liveblocks/react-ui";
 import { SubmitHandler } from "../hooks/useSendGuards";
 import { Placement } from "../lib/placement";
 import { Point } from "../lib/viewport";
+import { PlacedPin } from "./PlacedPin";
 
 /**
  * A comment pin at `position` (screen pixels, worked out from the thread's
@@ -28,6 +29,7 @@ export function Pin({
   onOpenChange: (open: boolean) => void;
   onReplySubmit: SubmitHandler;
 }) {
+  const mouse = hasMouse();
   return (
     <FloatingThread
       thread={thread}
@@ -39,21 +41,18 @@ export function Pin({
       // Focus the reply box on open, so you can type straight away (as in
       // Figma). Only with a mouse: on touch screens (tablets, phones in
       // landscape) it would pop up the on-screen keyboard over the thread.
-      autoFocus={hasMouse()}
+      autoFocus={mouse}
       // Liveblocks takes the cursor out of the reply box after each send.
       // With a mouse, keep it there so you can carry on typing; on touch
       // screens let it go, so the on-screen keyboard closes.
-      blurComposerOnSubmit={!hasMouse()}
+      blurComposerOnSubmit={!mouse}
       overrides={error ? { THREAD_COMPOSER_PLACEHOLDER: error } : undefined}
     >
-      {/* corner="top-left": the pin's pointed corner is the anchored spot. */}
-      <CommentPin
+      <PlacedPin
+        position={position}
         userId={thread.comments[0]?.userId}
-        corner="top-left"
-        className="comment-pin"
         // Resolved threads: faded pin with a ✓ (globals.css).
         data-resolved={thread.resolved || undefined}
-        style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
       />
     </FloatingThread>
   );

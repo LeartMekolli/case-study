@@ -1,17 +1,14 @@
-import {
-  useSelf,
-  useThreads,
-  useUpdateMyPresence,
-} from "@liveblocks/react/suspense";
+import { useSelf, useUpdateMyPresence } from "@liveblocks/react/suspense";
 import { useCallback, useEffect } from "react";
+import { usePinnedThreads } from "../hooks/usePinnedThreads";
 import { usePressGuard } from "../hooks/usePressGuard";
 import { useRevealPin } from "../hooks/useRevealPin";
 import { useSendGuards } from "../hooks/useSendGuards";
-import { imageToScreen, isValidSpot, Spot } from "../lib/anchor";
+import { imageToScreen, Spot } from "../lib/anchor";
 import { choosePlacement } from "../lib/placement";
 import { dropDeletedThread, Selection } from "../lib/selection";
 import { useCanvas } from "./CanvasContext";
-import { CommentPanel } from "./CommentPanel";
+import { CommentPanel, PhoneComposer, PhoneThread } from "./CommentPanel";
 import { NewCommentPin } from "./NewCommentPin";
 import { PhonePin } from "./PhonePin";
 import { Pin } from "./Pin";
@@ -28,8 +25,7 @@ import { Pin } from "./Pin";
  * than 640px) open them in a panel at the bottom of the screen.
  */
 export function CommentsCanvas() {
-  // Threads with broken saved spots are skipped, not drawn in a wrong place.
-  const threads = useThreads().threads.filter((t) => isValidSpot(t.metadata));
+  const threads = usePinnedThreads();
   const { rect, area, phone, selection, select, setCommentsReady, panBy } =
     useCanvas();
   const isPressing = usePressGuard();
@@ -70,6 +66,13 @@ export function CommentsCanvas() {
   if (!rect || !area) return null; // canvas not measured yet
 
   if (phone) {
+    // The open thread (undefined if it was just deleted: the selection is
+    // cleared above, and the panel isn't drawn meanwhile).
+    const openThread =
+      selection?.kind === "thread"
+        ? threads.find((t) => t.id === selection.id)
+        : undefined;
+
     return (
       <div className="comments-layer">
         {threads.map((thread) => (
@@ -85,20 +88,31 @@ export function CommentsCanvas() {
 
         {/* Marks the spot of the new comment being written. */}
         {selection?.kind === "new" && (
-          <PhonePin userId={userId} position={imageToScreen(selection.spot, rect)} />
+          <PhonePin
+            userId={userId}
+            position={imageToScreen(selection.spot, rect)}
+          />
         )}
 
-        {selection && (
-          <CommentPanel
-            selection={selection}
-            onClose={close}
-            onNewSubmit={
-              selection.kind === "new" ? onNewSubmit(selection.spot, close) : undefined
-            }
-            onReplySubmit={
-              selection.kind === "thread" ? onReplySubmit(selection.id) : undefined
-            }
-          />
+        {openThread && selection?.kind === "thread" && (
+          <CommentPanel onClose={close}>
+            <PhoneThread
+              thread={openThread}
+              error={selection.error}
+              onReplySubmit={onReplySubmit(openThread.id)}
+            />
+          </CommentPanel>
+        )}
+        {selection?.kind === "new" && (
+          <CommentPanel onClose={close}>
+            <PhoneComposer
+              spot={selection.spot}
+              draft={selection.draft}
+              error={selection.error}
+              failedAt={selection.failedAt}
+              onSubmit={onNewSubmit(selection.spot, close)}
+            />
+          </CommentPanel>
         )}
       </div>
     );
@@ -122,7 +136,8 @@ export function CommentsCanvas() {
     <div className="comments-layer">
       {threads.map((thread) => {
         const position = imageToScreen(thread.metadata, rect);
-        const isOpen = selection?.kind === "thread" && selection.id === thread.id;
+        const isOpen =
+          selection?.kind === "thread" && selection.id === thread.id;
         return (
           <Pin
             key={thread.id}

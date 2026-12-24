@@ -7,7 +7,8 @@ import {
   useState,
 } from "react";
 import { useCanvas } from "../components/CanvasContext";
-import { filterForLink, ThreadFilter } from "../lib/threadList";
+import { filterForLink } from "../lib/threadLink";
+import { ThreadFilter } from "../lib/threadList";
 
 /**
  * Opens a link to a comment (`?thread=…`, from a row's copy-link button):

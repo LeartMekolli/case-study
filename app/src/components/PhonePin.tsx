@@ -1,5 +1,5 @@
-import { CommentPin } from "@liveblocks/react-ui";
 import { Point } from "../lib/viewport";
+import { PlacedPin } from "./PlacedPin";
 
 /**
  * A comment pin on phones: no popup next to it (the thread opens in the
@@ -21,16 +21,13 @@ export function PhonePin({
   onSelect?: () => void;
 }) {
   return (
-    // corner="top-left": the pin's pointed corner is the anchored spot.
-    <CommentPin
+    <PlacedPin
+      position={position}
       userId={userId}
-      corner="top-left"
-      className="comment-pin"
       data-resolved={resolved || undefined}
       // Same attribute Liveblocks' popup sets on larger screens, so a
       // resolved pin shows at full strength while its thread is open.
       data-state={open ? "open" : "closed"}
-      style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
       onClick={onSelect}
     />
   );

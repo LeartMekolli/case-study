@@ -67,23 +67,3 @@ export function emptyListText(
   if (filter === "open" && hasThreads) return "No open comments.";
   return "No comments yet. Click the image to add one.";
 }
-
-/** The page's address with `?thread=` set to this thread (other params kept). */
-export function threadLink(url: string, threadId: string): string {
-  const link = new URL(url);
-  link.searchParams.set("thread", threadId);
-  return link.toString();
-}
-
-/**
- * The filter to show a linked thread's row: kept if it already shows the
- * thread, otherwise All.
- */
-export function filterForLink(
-  current: ThreadFilter,
-  resolved: boolean
-): ThreadFilter {
-  if (current === "open" && resolved) return "all";
-  if (current === "resolved" && !resolved) return "all";
-  return current;
-}

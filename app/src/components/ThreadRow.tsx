@@ -2,7 +2,8 @@ import { ThreadData } from "@liveblocks/client";
 import { useUser } from "@liveblocks/react";
 import { Timestamp } from "@liveblocks/react-ui/primitives";
 import { memo, useEffect, useRef, useState } from "react";
-import { commentText, threadLink } from "../lib/threadList";
+import { threadLink } from "../lib/threadLink";
+import { commentText } from "../lib/threadList";
 
 /** How long "Link copied" (or the error) shows, in ms. */
 const COPY_MESSAGE_MS = 2000;

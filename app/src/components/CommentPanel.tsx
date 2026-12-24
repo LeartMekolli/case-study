@@ -1,71 +1,28 @@
-import { useThreads } from "@liveblocks/react/suspense";
+import { CommentBody, ThreadData } from "@liveblocks/client";
 import { Composer, Thread } from "@liveblocks/react-ui";
-import { useEffect } from "react";
+import { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "../hooks/useEscape";
 import { SubmitHandler } from "../hooks/useSendGuards";
-import { Selection } from "../lib/selection";
+import { Spot } from "../lib/anchor";
 
 /**
- * Phones: the open thread, or the box for a new comment, in a panel fixed
- * to the bottom of the screen (instead of a popup beside the pin).
+ * Phones: a panel fixed to the bottom of the screen (instead of a popup
+ * beside the pin), with a × and Esc to close. Holds a PhoneThread or a
+ * PhoneComposer.
  *
  * Rendered into <body>, outside the canvas, so the canvas's touch and
  * wheel handling (which pans and zooms the image) doesn't stop the panel
  * from scrolling.
  */
 export function CommentPanel({
-  selection,
   onClose,
-  onNewSubmit,
-  onReplySubmit,
+  children,
 }: {
-  selection: Exclude<Selection, null>;
   onClose: () => void;
-  onNewSubmit?: SubmitHandler;
-  onReplySubmit?: SubmitHandler;
+  children: ReactNode;
 }) {
-  const { threads } = useThreads();
-
-  // Esc closes the panel, as it closes the popups on larger screens.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
-  let content;
-  if (selection.kind === "thread") {
-    const thread = threads.find((t) => t.id === selection.id);
-    if (!thread) return null; // deleted: the selection is cleared elsewhere
-    content = (
-      <Thread
-        thread={thread}
-        onComposerSubmit={onReplySubmit}
-        // Why the last reply wasn't sent, shown in the emptied reply box.
-        overrides={
-          selection.error
-            ? { THREAD_COMPOSER_PLACEHOLDER: selection.error }
-            : undefined
-        }
-      />
-    );
-  } else {
-    // A new comment, saved on the tapped spot of the image.
-    content = (
-      <Composer
-        // A new key after a failed send remounts the box, so it refills.
-        key={selection.failedAt ?? "new"}
-        defaultValue={selection.draft}
-        // Shown under the box by CSS (Liveblocks has no slot for it).
-        data-error={selection.error}
-        metadata={{ x: selection.spot.x, y: selection.spot.y }}
-        onComposerSubmit={onNewSubmit}
-        autoFocus
-      />
-    );
-  }
+  useEscape(onClose);
 
   return createPortal(
     // lb-root: use Liveblocks' theme colours, so the panel matches the
@@ -78,8 +35,57 @@ export function CommentPanel({
       >
         ✕
       </button>
-      {content}
+      {children}
     </aside>,
     document.body
+  );
+}
+
+/** An existing thread in the panel, with its reply box. */
+export function PhoneThread({
+  thread,
+  error,
+  onReplySubmit,
+}: {
+  thread: ThreadData;
+  // Why the last reply wasn't sent, shown in the emptied reply box.
+  error: string | undefined;
+  onReplySubmit: SubmitHandler;
+}) {
+  return (
+    <Thread
+      thread={thread}
+      onComposerSubmit={onReplySubmit}
+      overrides={error ? { THREAD_COMPOSER_PLACEHOLDER: error } : undefined}
+    />
+  );
+}
+
+/** The box for a new comment, saved on the tapped spot of the image. */
+export function PhoneComposer({
+  spot,
+  draft,
+  error,
+  failedAt,
+  onSubmit,
+}: {
+  spot: Spot;
+  // After a failed send: the text to put back, and what went wrong.
+  draft: CommentBody | undefined;
+  error: string | undefined;
+  failedAt: number | undefined;
+  onSubmit: SubmitHandler;
+}) {
+  return (
+    <Composer
+      // A new key after a failed send remounts the box, so it refills.
+      key={failedAt ?? "new"}
+      defaultValue={draft}
+      // Shown under the box by CSS (Liveblocks has no slot for it).
+      data-error={error}
+      metadata={{ x: spot.x, y: spot.y }}
+      onComposerSubmit={onSubmit}
+      autoFocus
+    />
   );
 }
