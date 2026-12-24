@@ -3,6 +3,7 @@ import { useUser } from "@liveblocks/react";
 import { Timestamp } from "@liveblocks/react-ui/primitives";
 import { memo, useEffect, useRef, useState } from "react";
 import { threadLink } from "../lib/threadLink";
+import { NAMES } from "../database";
 import { commentText } from "../lib/threadList";
 
 /** How long "Link copied" (or the error) shows, in ms. */
@@ -32,7 +33,7 @@ export const ThreadRow = memo(function ThreadRow({
   // Still loading: "…"; couldn't be loaded: say so.
   const name = error ? "Unknown user" : (user?.name ?? "…");
   const replyCount = replies.filter((comment) => !comment.deletedAt).length;
-  const text = commentText(first?.body);
+  const text = commentText(first?.body, NAMES);
   const copy = useCopyLink(thread.id);
 
   // When its thread opens (a click on its pin, or a link), scroll the list

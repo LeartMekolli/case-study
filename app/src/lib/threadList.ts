@@ -1,4 +1,5 @@
 import { CommentBody, CommentBodyInlineElement } from "@liveblocks/client";
+import { userName } from "./users";
 
 /** Which threads the comments list shows. */
 export type ThreadFilter = "open" | "resolved" | "all";
@@ -12,33 +13,45 @@ export type ListedThread = {
 
 /**
  * A comment's plain text, for the list's preview and search: paragraphs
- * joined with a space; links show their text (or address), mentions "@id".
+ * joined with a space; links show their text (or address), mentions
+ * "@Name" (looked up in `names`, as the thread itself shows them).
  * A deleted comment has no body → "".
  *
- * Our own, because Liveblocks' stringifyCommentBody is async (it looks up
- * users' names), and the list filters on every key press.
+ * Our own, because Liveblocks' stringifyCommentBody is async (it fetches
+ * users' names), and the list filters on every key press. Our demo users'
+ * names are known in the browser, so the lookup can be instant.
  */
-export function commentText(body: CommentBody | undefined): string {
+export function commentText(
+  body: CommentBody | undefined,
+  names: readonly string[]
+): string {
   if (!body) return "";
   return body.content
-    .map((paragraph) => paragraph.children.map(inlineText).join(""))
+    .map((paragraph) =>
+      paragraph.children.map((element) => inlineText(element, names)).join("")
+    )
     .join(" ");
 }
 
-function inlineText(element: CommentBodyInlineElement): string {
-  if (!("type" in element)) return element.text; // plain text has no type
+function inlineText(
+  element: CommentBodyInlineElement,
+  names: readonly string[]
+): string {
+  if (element.type === "mention") return `@${userName(element.id, names)}`;
   if (element.type === "link") return element.text ?? element.url;
-  return `@${element.id}`; // a mention
+  return element.text; // plain text (it has no type)
 }
 
 /**
  * The threads to list: those matching the filter and the search (any
  * comment containing it, ignoring case and spaces around it), newest first.
+ * Mentions are searched by name (`names`), as they're shown.
  */
 export function filterThreads<T extends ListedThread>(
   threads: T[],
   filter: ThreadFilter,
-  query: string
+  query: string,
+  names: readonly string[]
 ): T[] {
   const search = query.trim().toLowerCase();
   return threads
@@ -47,7 +60,7 @@ export function filterThreads<T extends ListedThread>(
       if (filter === "resolved" && !thread.resolved) return false;
       if (!search) return true;
       return thread.comments.some((comment) =>
-        commentText(comment.body).toLowerCase().includes(search)
+        commentText(comment.body, names).toLowerCase().includes(search)
       );
     })
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());

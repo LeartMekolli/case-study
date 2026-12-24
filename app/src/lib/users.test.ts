@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isUserIndex, userIndexFrom, userIndexFromId, userInfo } from "./users";
+import {
+  isUserIndex,
+  userIndexFrom,
+  userIndexFromId,
+  userInfo,
+  userName,
+} from "./users";
 
 describe("isUserIndex", () => {
   it("accepts whole numbers from 0 to count − 1", () => {
@@ -44,6 +50,16 @@ describe("userIndexFromId", () => {
     ]) {
       expect(userIndexFromId(bad, 8)).toBeNull();
     }
+  });
+});
+
+describe("userName", () => {
+  it("gives the name for our user ids", () => {
+    expect(userName("user-1", ["Ann", "Bo"])).toBe("Bo");
+  });
+
+  it("falls back to the id for ids that aren't ours", () => {
+    expect(userName("user-2", ["Ann", "Bo"])).toBe("user-2");
   });
 });
 

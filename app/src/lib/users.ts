@@ -35,6 +35,15 @@ export function userIndexFromId(id: string, count: number): number | null {
   return isUserIndex(index, count) ? index : null;
 }
 
+/**
+ * The name for a Liveblocks user id (`user-0` → "Charlie Layne"), or the id
+ * itself if it isn't one of ours, so something readable always shows.
+ */
+export function userName(id: string, names: readonly string[]): string {
+  const index = userIndexFromId(id, names.length);
+  return index === null ? id : names[index];
+}
+
 /** A demo user's name and picture, as Liveblocks shows them. */
 export function userInfo(index: number, names: readonly string[]) {
   return {

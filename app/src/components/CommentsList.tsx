@@ -1,5 +1,6 @@
 import { ThreadData } from "@liveblocks/client";
 import { memo, useMemo, useState } from "react";
+import { NAMES } from "../database";
 import { emptyListText, filterThreads, ThreadFilter } from "../lib/threadList";
 import { ThreadRow } from "./ThreadRow";
 
@@ -37,7 +38,7 @@ export const CommentsList = memo(function CommentsList({
 }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(
-    () => filterThreads(threads, filter, query),
+    () => filterThreads(threads, filter, query, NAMES),
     [threads, filter, query]
   );
 
