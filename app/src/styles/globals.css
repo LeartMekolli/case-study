@@ -37,14 +37,24 @@ main {
   max-width: 680px;
 }
 
-/* Full-screen canvas; dvh so phone browser bars don't cut it off.
+/* The whole screen: the canvas, and the comments sidebar on its right
+   when open. dvh so phone browser bars don't cut it off. */
+.app-layout {
+  display: flex;
+  width: 100vw;
+  height: 100dvh;
+}
+
+/* The canvas takes the space the sidebar leaves (min-width: 0 lets it
+   shrink below the image's size).
    touch-action: none → finger drags pan the image instead of scrolling
    or zooming the page. Around the image the cursor is the normal arrow:
    a drag there doesn't pan and a click doesn't comment. */
 .canvas-viewport {
   position: relative;
-  width: 100vw;
-  height: 100dvh;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   overflow: hidden;
   touch-action: none;
 }
@@ -167,6 +177,363 @@ main {
   pointer-events: none;
 }
 
+/* Other people's cursors: over the pins, never catching clicks. */
+.live-cursors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Placed with transform: translate(x, y) from imageToScreen; the arrow's
+   tip is the element's top-left corner. */
+.live-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.live-cursor svg {
+  display: block;
+}
+
+.live-cursor-name {
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  /* background: the person's colour, set inline. */
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Who's online, top-right of the canvas. */
+.top-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+
+.avatars {
+  display: flex;
+}
+
+/* Overlapping circles with a white ring, like Figma's. */
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #e5e5e5;
+  object-fit: cover;
+}
+
+.avatar + .avatar {
+  margin-left: -8px;
+}
+
+.avatar-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The Comments button, next to the avatars; looks like the zoom bar. */
+.comments-button {
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 4%),
+    0 2px 6px rgb(0 0 0 / 4%),
+    0 8px 26px rgb(0 0 0 / 6%);
+}
+
+.comments-button:hover,
+.comments-button[aria-pressed="true"] {
+  background: #f3f3f3;
+}
+
+/* The comments list, docked right of the canvas. Liveblocks' theme
+   colours (lb-root), so it works in light and dark mode. */
+.comments-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  flex-shrink: 0;
+  height: 100%;
+  overflow-y: auto;
+  border-left: 1px solid var(--lb-foreground-subtle);
+  background: var(--lb-background);
+  color: var(--lb-foreground);
+}
+
+.comments-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 16px;
+}
+
+.comments-sidebar-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.comments-close {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.comments-close:hover {
+  background: var(--lb-background-foreground-faint);
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px 16px;
+}
+
+/* Phones: the list in the bottom panel scrolls inside it. Its parts keep
+   their height (a full list would otherwise squash the filter and search
+   box), and the search text is 16px: iPhones zoom the page in when you
+   tap into smaller text. */
+.comment-panel .comments-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.comment-panel .comments-list > * {
+  flex-shrink: 0;
+}
+
+.comment-panel .comments-search {
+  height: 40px;
+  font-size: 16px;
+}
+
+/* Open / Resolved / All: one segmented control. */
+.comments-filters {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--lb-background-foreground-faint);
+}
+
+.comments-filters button {
+  flex: 1;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lb-foreground-tertiary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.comments-filters button[aria-pressed="true"] {
+  background: var(--lb-background);
+  color: var(--lb-foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+.comments-search {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--lb-foreground-subtle);
+  border-radius: 8px;
+  background: var(--lb-background);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.comments-notice {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--lb-background-destructive-faint);
+  color: var(--lb-destructive);
+  font-size: 0.85rem;
+}
+
+.comments-empty {
+  margin: 8px 0;
+  padding: 0 16px;
+  color: var(--lb-foreground-tertiary);
+  font-size: 0.9rem;
+}
+
+.comments-list .comments-empty {
+  padding: 0;
+}
+
+.comments-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thread-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* The link button next to the row: copies a link to the thread. */
+.thread-row-link {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lb-foreground-tertiary);
+  cursor: pointer;
+}
+
+.thread-row-link:hover {
+  background: var(--lb-background-foreground-faint);
+  color: var(--lb-foreground);
+}
+
+/* "Link copied" / "Couldn't copy the link", over the row's top right. */
+.thread-row-copied {
+  position: absolute;
+  top: 6px;
+  right: 40px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--lb-foreground);
+  color: var(--lb-background);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+/* The whole row is one button: click → fly to the pin and open it. */
+.thread-row-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread-row-main:hover {
+  background: var(--lb-background-foreground-faint);
+}
+
+/* The open thread's row. */
+.thread-row-main[aria-current] {
+  background: var(--lb-background-accent-faint);
+}
+
+.thread-row[data-resolved] .thread-row-text {
+  color: var(--lb-foreground-tertiary);
+}
+
+.thread-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.thread-row-avatar {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--lb-background-foreground-subtle);
+  object-fit: cover;
+}
+
+.thread-row-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-row-time {
+  flex-shrink: 0;
+  color: var(--lb-foreground-tertiary);
+}
+
+.thread-row-resolved {
+  flex-shrink: 0;
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* The first comment, cut to two lines. */
+.thread-row-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.thread-row-replies {
+  color: var(--lb-foreground-tertiary);
+  font-size: 0.8rem;
+}
+
 /* Placed with transform: translate(x, y) from imageToScreen. */
 .comment-pin {
   position: absolute;
@@ -175,8 +542,39 @@ main {
   pointer-events: auto;
 }
 
-/* Resolved threads: the pin stays (there's no comment list to find it
-   otherwise), faded with a ✓; full strength on hover or while open.
+/* Someone else is writing a new comment here (WritingPins): a faded pin
+   with "Name is writing…" under it, placed with transform: translate(x, y)
+   (its top-left corner is the spot). Not clickable. */
+.writing-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.writing-pin .comment-pin {
+  position: static;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.writing-label {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Resolved threads: the pin stays (you still see what was discussed
+   where on the image), faded with a ✓; full strength on hover or while
+   open.
    Liveblocks' pin already animates opacity, and uses ::after itself. */
 .comment-pin[data-resolved] {
   opacity: 0.5;
@@ -353,10 +751,11 @@ main {
   background: #f3f3f3;
 }
 
+/* Fills the canvas (not the window), so it's centred with the sidebar
+   open too. */
 .loading {
   position: absolute;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   display: flex;
   place-content: center;
   place-items: center;

@@ -7,8 +7,15 @@ import { Loading } from "../components/Loading";
 import { ClientSideSuspense } from "@liveblocks/react";
 import { ErrorBoundary } from "react-error-boundary";
 import { CommentsCanvas } from "../components/CommentsCanvas";
+import {
+  CommentsSidebar,
+  CommentsSidebarLoading,
+} from "../components/CommentsSidebar";
 import { ConnectionBanner } from "../components/ConnectionBanner";
 import { CanvasViewport } from "../components/CanvasViewport";
+import { LiveCursors } from "../components/LiveCursors";
+import { TopBar } from "../components/TopBar";
+import { WritingPins } from "../components/WritingPins";
 import { CANVAS_IMAGE } from "../config";
 
 export default function Page() {
@@ -16,11 +23,29 @@ export default function Page() {
   const [commentsCrashed, setCommentsCrashed] = useState(false);
 
   return (
-    // The image is drawn by CanvasViewport, outside the room: it never waits
-    // for, or breaks with, Liveblocks.
-    <CanvasViewport image={CANVAS_IMAGE}>
-      {/* Comments layer on top; only this part waits for Liveblocks. */}
-      <RoomProvider id={roomId}>
+    // RoomProvider doesn't wait for anything itself (it renders its children
+    // straight away and connects in the background), so the image, drawn by
+    // CanvasViewport, never waits for Liveblocks. Only the parts inside
+    // ClientSideSuspense below wait for the connection.
+    <RoomProvider
+      id={roomId}
+      initialPresence={{ cursor: null, writingAt: null }}
+    >
+      <CanvasViewport
+        image={CANVAS_IMAGE}
+        sidebar={
+          // Its own boundaries (it's outside the canvas), with the same
+          // crash handling: a crash shows in the banner.
+          <ErrorBoundary
+            fallback={null}
+            onError={() => setCommentsCrashed(true)}
+          >
+            <ClientSideSuspense fallback={<CommentsSidebarLoading />}>
+              <CommentsSidebar />
+            </ClientSideSuspense>
+          </ErrorBoundary>
+        }
+      >
         {/* Outside the loading boundary, so it shows while comments are
             stuck loading or the connection is down. */}
         <ConnectionBanner crashed={commentsCrashed} />
@@ -32,10 +57,13 @@ export default function Page() {
         >
           <ClientSideSuspense fallback={<Loading />}>
             <CommentsCanvas />
+            <WritingPins />
+            <LiveCursors />
+            <TopBar />
           </ClientSideSuspense>
         </ErrorBoundary>
-      </RoomProvider>
-    </CanvasViewport>
+      </CanvasViewport>
+    </RoomProvider>
   );
 }
 

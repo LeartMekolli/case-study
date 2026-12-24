@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
+import { Spot } from "../lib/anchor";
 import { Selection } from "../lib/selection";
-import { Rect, Size } from "../lib/viewport";
+import { Point, Rect, Size } from "../lib/viewport";
 
 /**
  * What the canvas shares with the comments layer: where the image is
@@ -11,8 +12,13 @@ import { Rect, Size } from "../lib/viewport";
 export type CanvasState = {
   rect: Rect | null;
   // The canvas size (the visible area), null until measured. Phones use
-  // it to show the bottom panel (width) and keep a pin above it (height).
+  // it to keep a pin above the bottom panel (height).
   area: Size | null;
+  // Whether the screen is phone-sized (isPhone of the window's width, not
+  // the canvas's: with the sidebar open the canvas is narrower, but a
+  // tablet or laptop is still not a phone). Phones open threads and the
+  // comments list in the bottom panel.
+  phone: boolean;
   selection: Selection;
   select: (selection: Selection) => void;
   // The comments layer reports when it is on screen (connected to
@@ -25,6 +31,16 @@ export type CanvasState = {
   // Move the image (same as dragging). Phones use it to slide a pin
   // above the comment panel.
   panBy: (dx: number, dy: number) => void;
+  // Glide the image so `spot` (a pin) lands on `target` (canvas point),
+  // keeping the zoom. The comments list uses it (see flyTarget).
+  flyTo: (spot: Spot, target: Point) => void;
+  // The canvas element (null until mounted). The live-cursor layer listens
+  // to mouse moves on it directly, so moves don't re-render the canvas.
+  canvasElement: HTMLDivElement | null;
+  // Whether the comments list is open (the sidebar; the bottom panel on
+  // phones).
+  sidebarOpen: boolean;
+  setSidebarOpen: (open: boolean) => void;
 };
 
 const CanvasContext = createContext<CanvasState | null>(null);

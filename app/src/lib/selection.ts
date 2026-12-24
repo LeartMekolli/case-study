@@ -19,7 +19,14 @@ export type Selection =
       error?: string;
       failedAt?: number;
     }
-  | { kind: "thread"; id: string; error?: string };
+  | {
+      kind: "thread";
+      id: string;
+      error?: string;
+      // Opened from the comments list on a phone: the list already glided
+      // the pin above the panel (useRevealPin skips its slide).
+      fromList?: boolean;
+    };
 
 /**
  * What a tap on the canvas does:

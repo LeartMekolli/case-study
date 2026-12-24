@@ -29,6 +29,11 @@ export function useRevealPin(
     if (selection === revealed.current) return; // already done
 
     revealed.current = selection;
+    // Opened from the comments list: the fly-to glide already brings the
+    // pin above the panel, and this slide (a pan) would stop that glide
+    // halfway.
+    if (selection.kind === "thread" && selection.fromList) return;
+
     const offset = revealOffset(pinY, areaHeight);
     if (offset > 0) panBy(0, -offset); // negative = move the image up
   }, [selection, pinY, areaHeight, enabled, panBy]);

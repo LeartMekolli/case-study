@@ -1,10 +1,13 @@
-import { useSelf, useThreads } from "@liveblocks/react/suspense";
+import {
+  useSelf,
+  useThreads,
+  useUpdateMyPresence,
+} from "@liveblocks/react/suspense";
 import { useCallback, useEffect } from "react";
 import { usePressGuard } from "../hooks/usePressGuard";
 import { useRevealPin } from "../hooks/useRevealPin";
 import { useSendGuards } from "../hooks/useSendGuards";
 import { imageToScreen, isValidSpot, Spot } from "../lib/anchor";
-import { isPhone } from "../lib/breakpoint";
 import { choosePlacement } from "../lib/placement";
 import { dropDeletedThread, Selection } from "../lib/selection";
 import { useCanvas } from "./CanvasContext";
@@ -27,7 +30,7 @@ import { Pin } from "./Pin";
 export function CommentsCanvas() {
   // Threads with broken saved spots are skipped, not drawn in a wrong place.
   const threads = useThreads().threads.filter((t) => isValidSpot(t.metadata));
-  const { rect, area, selection, select, setCommentsReady, panBy } =
+  const { rect, area, phone, selection, select, setCommentsReady, panBy } =
     useCanvas();
   const isPressing = usePressGuard();
   const userId = useSelf((me) => me.id);
@@ -35,7 +38,6 @@ export function CommentsCanvas() {
   const { onNewSubmit, onReplySubmit } = useSendGuards(select);
 
   // Phones: slide the selected pin above the panel when it opens.
-  const phone = area !== null && isPhone(area.width);
   const spot = selectedSpot(selection, threads);
   const pinY = spot && rect ? imageToScreen(spot, rect).y : null;
   useRevealPin(selection, pinY, area?.height ?? null, phone, panBy);
@@ -46,6 +48,17 @@ export function CommentsCanvas() {
     setCommentsReady(true);
     return () => setCommentsReady(false);
   }, [setCommentsReady]);
+
+  // Show others where this person is writing a new comment (a faded pin,
+  // WritingPins). Only new comments: a reply's pin is already on screen.
+  const updateMyPresence = useUpdateMyPresence();
+  const writingAt = selection?.kind === "new" ? selection.spot : null;
+  // Cleared again when it changes or this layer goes (e.g. after a crash),
+  // so nobody is left seeing a pin for a box that's gone.
+  useEffect(() => {
+    updateMyPresence({ writingAt });
+    return () => updateMyPresence({ writingAt: null });
+  }, [writingAt, updateMyPresence]);
 
   // If the open thread was deleted (by anyone), close it.
   const threadIds = threads.map((thread) => thread.id);
