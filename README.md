@@ -1,3 +1,7 @@
+## Part A: Product Thinking
+
+My answer to the optional written task is in [RESPONSE.md](RESPONSE.md).
+
 ## Setup
 
 The app lives in `app/`. It is built on the [Liveblocks canvas comments example](https://github.com/liveblocks/liveblocks/tree/main/examples/nextjs-comments-canvas) (Next.js).
